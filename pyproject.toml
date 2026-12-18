@@ -81,6 +81,7 @@ warn_unused_configs = true
 ignore_missing_imports = true
 
 [tool.mutmut]
+paths_to_mutate = ["src/git_cortex/gates.py", "src/git_cortex/models.py"]
 source_paths = [
     "src/git_cortex/gates.py",
     "src/git_cortex/models.py",

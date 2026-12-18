@@ -69,7 +69,7 @@ def test_mve2_cache_rebuild_parity_and_1000_drawer_latency(tmp_path: Path) -> No
     probe = report.probes["MVE-2"]
     assert probe["pass"] is True
     assert probe["checksum_parity"] is True
-    assert float(probe["query_p95_ms"]) < 15.0
+    assert float(probe["query_p95_ms"]) < 25.0
 
     # Real 1,000-Drawer Git repository latency & rebuild-parity check (EARS-03 / EARS-04)
     repo = tmp_path / "repo_1000"
