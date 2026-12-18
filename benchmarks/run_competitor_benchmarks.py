@@ -159,9 +159,7 @@ class GitCortexBenchEngine(BaseBenchEngine):
         self.blob_to_doc: dict[str, str] = {}
         self.doc_to_blob: dict[str, str] = {}
 
-    def _ingest_commit_records(
-        self, docs: list[dict[str, Any]], records: list[Any]
-    ) -> None:
+    def _ingest_commit_records(self, docs: list[dict[str, Any]], records: list[Any]) -> None:
         commit_batch = getattr(self.plumbing, "commit_drawers_batch", None)
         if callable(commit_batch) and records:
             pairs = commit_batch(records)
@@ -672,13 +670,9 @@ def _build_lme_docs(item: dict[str, Any]) -> list[dict[str, Any]]:
         sid = str(sess_ids[s_idx]) if s_idx < len(sess_ids) else f"sess_{s_idx}"
         sdate = str(sess_dates[s_idx]) if s_idx < len(sess_dates) else ""
         text = "\n".join(
-            f"{t.get('role', 'user')}: {t.get('content', '')}"
-            for t in turns
-            if isinstance(t, dict)
+            f"{t.get('role', 'user')}: {t.get('content', '')}" for t in turns if isinstance(t, dict)
         )
-        docs.append(
-            {"id": sid, "wing": "coding", "room": "lme", "text": text, "timestamp": sdate}
-        )
+        docs.append({"id": sid, "wing": "coding", "room": "lme", "text": text, "timestamp": sdate})
     return docs
 
 

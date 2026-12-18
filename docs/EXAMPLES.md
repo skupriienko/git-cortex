@@ -305,7 +305,12 @@ assert verify_quipu(wire)["valid"] is True
 tasks = [
     WeaveTask(task_id="docs", reads=("src/cli.py",), writes=("docs/SPECIFICATION.md",)),
     WeaveTask(task_id="bench", reads=("src/cache.py",), writes=("benchmarks/BENCHMARKS.md",)),
-    WeaveTask(task_id="verify", reads=("docs/SPECIFICATION.md", "benchmarks/BENCHMARKS.md"), writes=("receipt.json",), depends_on=("docs", "bench")),
+    WeaveTask(
+        task_id="verify",
+        reads=("docs/SPECIFICATION.md", "benchmarks/BENCHMARKS.md"),
+        writes=("receipt.json",),
+        depends_on=("docs", "bench"),
+    ),
 ]
 waves = plan_weave_waves(tasks)
 assert waves == [["bench", "docs"], ["verify"]]
