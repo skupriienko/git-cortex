@@ -1,0 +1,155 @@
+{
+  "ok": true,
+  "suite": "w1_w6",
+  "engine_mode": "stdlib",
+  "epistemic_firewall": "retrieval_recall_and_end_to_end_qa_strictly_separated",
+  "sections": {
+    "w1_w6": {
+      "workloads": {
+        "W1": {
+          "git_cortex": {
+            "n": 4,
+            "recall_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "ndcg_at_10": 1.0,
+            "mrr": 1.0,
+            "latency_p50_ms": 5.4156,
+            "latency_p95_ms": 8.7179,
+            "ingest_ms": 630.95
+          },
+          "sqlite_fts5_bm25": {
+            "n": 4,
+            "recall_at_1": 0.25,
+            "recall_at_5": 0.5,
+            "recall_at_10": 0.5,
+            "ndcg_at_10": 0.4077,
+            "mrr": 0.375,
+            "latency_p50_ms": 0.0656,
+            "latency_p95_ms": 0.2859,
+            "ingest_ms": 0.18
+          },
+          "naive_git_notes": {
+            "n": 4,
+            "recall_at_1": 0.25,
+            "recall_at_5": 0.5,
+            "recall_at_10": 0.5,
+            "ndcg_at_10": 0.4077,
+            "mrr": 0.375,
+            "latency_p50_ms": 0.0067,
+            "latency_p95_ms": 0.0125,
+            "ingest_ms": 0.04
+          }
+        },
+        "W2": {
+          "git_cortex": {
+            "n": 2,
+            "recall_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "ndcg_at_10": 1.0,
+            "mrr": 1.0,
+            "latency_p50_ms": 5.4592,
+            "latency_p95_ms": 7.6368,
+            "ingest_ms": 89.35
+          },
+          "sqlite_fts5_bm25": {
+            "n": 2,
+            "recall_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "ndcg_at_10": 1.0,
+            "mrr": 1.0,
+            "latency_p50_ms": 0.0838,
+            "latency_p95_ms": 0.1353,
+            "ingest_ms": 0.16
+          },
+          "naive_git_notes": {
+            "n": 2,
+            "recall_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "ndcg_at_10": 1.0,
+            "mrr": 1.0,
+            "latency_p50_ms": 0.0063,
+            "latency_p95_ms": 0.0175,
+            "ingest_ms": 0.03
+          }
+        },
+        "W3": {
+          "git_cortex": {
+            "n": 2,
+            "recall_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "ndcg_at_10": 1.0,
+            "mrr": 1.0,
+            "latency_p50_ms": 6.5681,
+            "latency_p95_ms": 10.8306,
+            "ingest_ms": 383.94
+          },
+          "sqlite_fts5_bm25": {
+            "n": 2,
+            "recall_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "recall_at_10": 0.0,
+            "ndcg_at_10": 0.0,
+            "mrr": 0.0,
+            "latency_p50_ms": 0.0745,
+            "latency_p95_ms": 0.0969,
+            "ingest_ms": 0.16
+          },
+          "naive_git_notes": {
+            "n": 2,
+            "recall_at_1": 0.0,
+            "recall_at_5": 0.0,
+            "recall_at_10": 0.0,
+            "ndcg_at_10": 0.0,
+            "mrr": 0.0,
+            "latency_p50_ms": 0.0059,
+            "latency_p95_ms": 0.0132,
+            "ingest_ms": 0.03
+          }
+        },
+        "W4": {
+          "git_cortex": {
+            "n": 2,
+            "recall_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "ndcg_at_10": 1.0,
+            "mrr": 1.0,
+            "latency_p50_ms": 5.4392,
+            "latency_p95_ms": 7.7785,
+            "ingest_ms": 90.43
+          },
+          "sqlite_fts5_bm25": {
+            "n": 2,
+            "recall_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "ndcg_at_10": 1.0,
+            "mrr": 1.0,
+            "latency_p50_ms": 0.0784,
+            "latency_p95_ms": 0.2329,
+            "ingest_ms": 0.2
+          },
+          "naive_git_notes": {
+            "n": 2,
+            "recall_at_1": 1.0,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "ndcg_at_10": 1.0,
+            "mrr": 1.0,
+            "latency_p50_ms": 0.0055,
+            "latency_p95_ms": 0.013,
+            "ingest_ms": 0.05
+          }
+        }
+      },
+      "w6_footprint": {
+        "vmhwm_mb": 222.39
+      }
+    }
+  }
+}

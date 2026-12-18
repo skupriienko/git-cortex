@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build and test Pure Safe Rust core
+        run: |
+          cargo build --release --manifest-path rust/Cargo.toml
+          cargo test --manifest-path rust/Cargo.toml
+          mkdir -p src/git_cortex/_bin
+          cp rust/target/release/git-cortex-rs src/git_cortex/_bin/git-cortex-rs
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Lint and type check
+        run: |
+          ruff check src tests examples
+          mypy --strict src/git_cortex
+
+      - name: Run test suite
+        run: pytest -W error -m "not fuzz_long"
+
+      - name: Build and check distribution
+        run: |
+          python -m build --sdist --wheel
+          twine check dist/*

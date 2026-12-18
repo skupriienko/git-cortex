@@ -1,0 +1,101 @@
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "git-cortex"
+version = "1.0.0"
+description = "Zero-dependency cognitive memory substrate on Git plumbing with Pure Safe Rust microkernel and Stdio MCP server."
+readme = "README.md"
+authors = [
+    { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
+]
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+vectors = [
+    "onnxruntime>=1.20",
+    "tokenizers>=0.20",
+    "numpy>=2.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "hypothesis>=6.100.0",
+    "ruff>=0.11.0",
+    "mypy>=1.14.0",
+    "build>=1.2.0",
+    "twine>=5.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/skupriienko/git-cortex"
+Repository = "https://github.com/skupriienko/git-cortex"
+Issues = "https://github.com/skupriienko/git-cortex/issues"
+
+[project.scripts]
+git-cortex = "git_cortex.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+git_cortex = ["py.typed", "hook_fsm.yaml", "rust_core/py.typed", "_bin/git-cortex-rs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-W error"
+pythonpath = ["src"]
+markers = ["fuzz_long: long-running differential fuzzing"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "B", "I", "UP", "C901", "S", "PLR0912", "PLR0915", "PTH105", "INP001"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["S101"]
+"examples/*.py" = ["INP001"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+
+[tool.mutmut]
+source_paths = [
+    "src/git_cortex/gates.py",
+    "src/git_cortex/models.py",
+]
+also_copy = [
+    "src/git_cortex",
+    "rust/",
+    "scripts/",
+]
+process_isolation = "forkserver"
+pytest_add_cli_args_test_selection = [
+    "tests/test_unit_exhaustive.py",
+    "tests/test_models_gates_plumbing.py",
+    "tests/test_regressions_matrix.py",
+    "-k",
+    "test_gates_resolve or test_gates_note or test_gates_barbell or test_gates_flock or test_gates_reference or test_gates_secret or test_gates_palace or test_gates_inspect or test_gates_remember or test_gates_focus or test_gates_pii or test_gates_ghosting or test_models_codecs or test_models_responses or test_models_from_response or test_note_codecs or test_barbell or test_inprocess_evaluate or test_operad_verify or test_capsule_response or test_package_init or test_reg_09 or test_reg_16 or test_reg_18 or test_reg_19",
+]
+pytest_add_cli_args = ["-W", "ignore::UserWarning", "-p", "no:randomly", "-p", "no:cacheprovider"]

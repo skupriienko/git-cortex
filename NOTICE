@@ -1,0 +1,5 @@
+git-cortex
+Copyright 2026 Serhii Kupriienko
+
+This product includes software developed under the Software Factory architecture
+using zero-dependency Python (>= 3.11 stdlib) and Pure Safe Rust (#![forbid(unsafe_code)]).

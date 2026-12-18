@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "suite": "locomo",
+  "engine_mode": "vectors",
+  "epistemic_firewall": "retrieval_recall_and_end_to_end_qa_strictly_separated",
+  "sections": {
+    "locomo": {
+      "benchmark": "LoCoMo",
+      "mode": "external_dataset",
+      "engine_mode": "vectors",
+      "conversations": 10,
+      "qa_pairs_total": 1986,
+      "metric_family": "retrieval_recall_only",
+      "retrieval_recall": {
+        "n": 1982,
+        "recall_at_1": 0.5025,
+        "recall_at_5": 0.7861,
+        "recall_at_10": 0.8759,
+        "ndcg_at_10": 0.6605,
+        "mrr": 0.6237,
+        "latency_p50_ms": 8.2628,
+        "latency_p95_ms": 13.701
+      },
+      "by_category": {
+        "1": {
+          "n": 282,
+          "recall_at_1": 0.461,
+          "recall_at_5": 0.8262,
+          "recall_at_10": 0.9326,
+          "ndcg_at_10": 0.5523,
+          "mrr": 0.6156,
+          "latency_p50_ms": 7.4357,
+          "latency_p95_ms": 12.5214
+        },
+        "2": {
+          "n": 321,
+          "recall_at_1": 0.5265,
+          "recall_at_5": 0.7445,
+          "recall_at_10": 0.8598,
+          "ndcg_at_10": 0.6702,
+          "mrr": 0.6234,
+          "latency_p50_ms": 7.6095,
+          "latency_p95_ms": 13.0534
+        },
+        "3": {
+          "n": 92,
+          "recall_at_1": 0.3152,
+          "recall_at_5": 0.6304,
+          "recall_at_10": 0.75,
+          "ndcg_at_10": 0.4596,
+          "mrr": 0.4436,
+          "latency_p50_ms": 7.9957,
+          "latency_p95_ms": 15.5714
+        },
+        "4": {
+          "n": 841,
+          "recall_at_1": 0.5054,
+          "recall_at_5": 0.7872,
+          "recall_at_10": 0.8763,
+          "ndcg_at_10": 0.6875,
+          "mrr": 0.6275,
+          "latency_p50_ms": 8.6454,
+          "latency_p95_ms": 14.6141
+        },
+        "5": {
+          "n": 446,
+          "recall_at_1": 0.5448,
+          "recall_at_5": 0.8206,
+          "recall_at_10": 0.8767,
+          "ndcg_at_10": 0.7122,
+          "mrr": 0.659,
+          "latency_p50_ms": 8.588,
+          "latency_p95_ms": 12.5603
+        }
+      },
+      "end_to_end_qa": {
+        "evaluated": false,
+        "token_f1": null,
+        "llm_judge_accuracy": null,
+        "note": "Retrieval Recall (R@10) is strictly separated from End-to-End QA F1/Judge."
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Verification & Build Artifacts
+.hypothesis/
+coverage.xml
+mutants/
+.mutmut-cache
+mutmut-cicd-stats.json
+rust/target/
+target/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local binary & cached benchmark datasets
+src/git_cortex/_bin/
+benchmarks/data/*.json
+!benchmarks/data/MANIFEST.json

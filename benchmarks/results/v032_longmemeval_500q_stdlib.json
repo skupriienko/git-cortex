@@ -1,0 +1,91 @@
+{
+  "ok": true,
+  "suite": "longmemeval",
+  "engine_mode": "stdlib",
+  "epistemic_firewall": "retrieval_recall_and_end_to_end_qa_strictly_separated",
+  "sections": {
+    "longmemeval": {
+      "benchmark": "LongMemEval",
+      "mode": "external_dataset",
+      "engine_mode": "stdlib",
+      "metric_family": "retrieval_recall_only",
+      "retrieval_recall": {
+        "n": 500,
+        "recall_at_1": 0.766,
+        "recall_at_5": 0.908,
+        "recall_at_10": 0.93,
+        "ndcg_at_10": 0.8009,
+        "mrr": 0.8268,
+        "latency_p50_ms": 232.0138,
+        "latency_p95_ms": 1271.8357
+      },
+      "by_type": {
+        "knowledge-update": {
+          "n": 78,
+          "recall_at_1": 0.9615,
+          "recall_at_5": 0.9872,
+          "recall_at_10": 0.9872,
+          "ndcg_at_10": 0.9524,
+          "mrr": 0.9744,
+          "latency_p50_ms": 258.009,
+          "latency_p95_ms": 687.0181
+        },
+        "multi-session": {
+          "n": 133,
+          "recall_at_1": 0.7669,
+          "recall_at_5": 0.9023,
+          "recall_at_10": 0.9398,
+          "ndcg_at_10": 0.7498,
+          "mrr": 0.8273,
+          "latency_p50_ms": 208.8213,
+          "latency_p95_ms": 482.4545
+        },
+        "single-session-assistant": {
+          "n": 56,
+          "recall_at_1": 0.75,
+          "recall_at_5": 0.8214,
+          "recall_at_10": 0.8393,
+          "ndcg_at_10": 0.7984,
+          "mrr": 0.785,
+          "latency_p50_ms": 1088.4419,
+          "latency_p95_ms": 2659.9171
+        },
+        "single-session-preference": {
+          "n": 30,
+          "recall_at_1": 0.4333,
+          "recall_at_5": 0.7,
+          "recall_at_10": 0.8,
+          "ndcg_at_10": 0.6277,
+          "mrr": 0.5714,
+          "latency_p50_ms": 211.8321,
+          "latency_p95_ms": 276.8875
+        },
+        "single-session-user": {
+          "n": 70,
+          "recall_at_1": 0.8714,
+          "recall_at_5": 0.9714,
+          "recall_at_10": 0.9857,
+          "ndcg_at_10": 0.9273,
+          "mrr": 0.9087,
+          "latency_p50_ms": 246.7707,
+          "latency_p95_ms": 629.7812
+        },
+        "temporal-reasoning": {
+          "n": 133,
+          "recall_at_1": 0.6767,
+          "recall_at_5": 0.9173,
+          "recall_at_10": 0.9248,
+          "ndcg_at_10": 0.7367,
+          "mrr": 0.772,
+          "latency_p50_ms": 219.4406,
+          "latency_p95_ms": 562.5002
+        }
+      },
+      "end_to_end_qa": {
+        "evaluated": false,
+        "llm_judge_accuracy": null,
+        "note": "Retrieval Recall is strictly separated from End-to-End LLM QA Accuracy."
+      }
+    }
+  }
+}

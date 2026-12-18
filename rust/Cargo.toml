@@ -1,0 +1,16 @@
+[package]
+name = "git-cortex-rs"
+version = "1.0.0"
+edition = "2021"
+description = "Zero-dependency Pure Safe Rust microkernel for git-cortex"
+
+[[bin]]
+name = "git-cortex-rs"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

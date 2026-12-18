@@ -1,0 +1,50 @@
+name: git-cortex-hook-fsm
+version: "1.0.0"
+description: 6-stage Git-Cortex lifecycle FSM with critique-before-persist.
+
+states:
+  - SESSION_BOOT
+  - FOCUS_RESTORED
+  - TRIVIAL_FAST_SKIP
+  - GATE0_SCREEN
+  - HYBRID_RECALL
+  - PRETOOL_POLICY_GUARD
+  - POSTTOOL_STAGE_CAPTURE
+  - POSTTOOL_RECOVERY_STAGE
+  - POSTTOOL_VERIFY_LATCH
+  - POSTINVOCATION_IDLE
+  - STOP_CRITIQUE_GATE
+  - NREM_SLEEP_CONSOLIDATE
+  - TERM_SILENT_PASS
+  - TERM_BLOCK_OR_ESCALATE
+  - TERM_MEMORY_COMMITTED
+
+start: SESSION_BOOT
+
+terminals:
+  - TERM_SILENT_PASS
+  - TERM_BLOCK_OR_ESCALATE
+  - TERM_MEMORY_COMMITTED
+
+transitions:
+  - { from: SESSION_BOOT, to: FOCUS_RESTORED, event: SessionStart, guard: focus_slot_active }
+  - { from: SESSION_BOOT, to: TRIVIAL_FAST_SKIP, event: PreInvocation, guard: trivial_or_bare_cli }
+  - { from: TRIVIAL_FAST_SKIP, to: TERM_SILENT_PASS, event: Stop, guard: fast_skip_complete }
+  - { from: SESSION_BOOT, to: GATE0_SCREEN, event: PreInvocation, guard: prompt_received }
+  - { from: FOCUS_RESTORED, to: GATE0_SCREEN, event: PreInvocation, guard: prompt_received }
+  - { from: GATE0_SCREEN, to: HYBRID_RECALL, event: PreInvocation, guard: gate0_passed }
+  - { from: GATE0_SCREEN, to: TERM_BLOCK_OR_ESCALATE, event: PreInvocation, guard: gate0_blocked }
+  - { from: HYBRID_RECALL, to: PRETOOL_POLICY_GUARD, event: PreToolUse, guard: recall_injected }
+  - { from: PRETOOL_POLICY_GUARD, to: POSTTOOL_STAGE_CAPTURE, event: PostToolUse, guard: tool_ok }
+  - { from: PRETOOL_POLICY_GUARD, to: POSTTOOL_RECOVERY_STAGE, event: PostToolUse, guard: command_failed }
+  - { from: POSTTOOL_RECOVERY_STAGE, to: POSTTOOL_VERIFY_LATCH, event: PostToolUse, guard: recovery_verified }
+  - { from: POSTTOOL_RECOVERY_STAGE, to: STOP_CRITIQUE_GATE, event: Stop, guard: recovery_evaluated }
+  - { from: PRETOOL_POLICY_GUARD, to: TERM_BLOCK_OR_ESCALATE, event: PreToolUse, guard: deny_or_causal_harm }
+  - { from: POSTTOOL_STAGE_CAPTURE, to: POSTTOOL_VERIFY_LATCH, event: PostToolUse, guard: verification_passed }
+  - { from: POSTTOOL_STAGE_CAPTURE, to: POSTINVOCATION_IDLE, event: PostInvocation, guard: unverified_progress }
+  - { from: POSTTOOL_VERIFY_LATCH, to: STOP_CRITIQUE_GATE, event: Stop, guard: ready_for_commit }
+  - { from: POSTINVOCATION_IDLE, to: STOP_CRITIQUE_GATE, event: Stop, guard: stop_evaluation }
+  - { from: STOP_CRITIQUE_GATE, to: NREM_SLEEP_CONSOLIDATE, event: Stop, guard: worker_shards_ge_8 }
+  - { from: STOP_CRITIQUE_GATE, to: TERM_MEMORY_COMMITTED, event: Stop, guard: critique_verified_commit }
+  - { from: STOP_CRITIQUE_GATE, to: TERM_SILENT_PASS, event: Stop, guard: fail_open_idle }
+  - { from: NREM_SLEEP_CONSOLIDATE, to: TERM_MEMORY_COMMITTED, event: Stop, guard: sleep_and_cache_refreshed }
