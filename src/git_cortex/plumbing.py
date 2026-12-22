@@ -1,4 +1,9 @@
-"""Git 2.53+ plumbing engine for git-cortex (reftable, notes, focus slots, grafts, attractors)."""
+"""Git 2.53+ / 2.98 / 3.0+ plumbing engine for git-cortex.
+
+Supports SHA-1 & SHA-256 object formats, reftable ref storage, explicit bare-repo
+``--git-dir`` isolation (Git 3.0 ``safe.bareRepository=explicit``), notes, focus slots,
+replace-grafts, and attractors.
+"""
 
 from __future__ import annotations
 
@@ -98,10 +103,19 @@ def _terminate_symref_box(proc_box: list[subprocess.Popen[str] | None]) -> None:
 class GitPlumbing:
     """Low-level Git plumbing interface using shell=False subprocesses and flock."""
 
-    def __init__(self, repo_path: Path | str, *, use_reftable: bool = True) -> None:
+    def __init__(
+        self,
+        repo_path: Path | str,
+        *,
+        use_reftable: bool = True,
+        object_format: str | None = None,
+    ) -> None:
         self._repo_path = Path(repo_path).resolve()
         self._use_reftable = use_reftable
+        self._requested_object_format = (object_format or "").strip().lower() or None
         self._git_dir_cache: Path | None = None
+        self._object_format_cache: str | None = None
+        self._ref_storage_cache: str | None = None
         self._slot_meta_cache: dict[str, dict[str, str]] | None = None
         self._slot_meta_sig: tuple[int, int] | None = None
         self._symref_box: list[subprocess.Popen[str] | None] = [None]
@@ -137,6 +151,58 @@ class GitPlumbing:
             return self._repo_path
         return dot_git
 
+    def _is_bare_repo_root(self) -> bool:
+        return not (self._repo_path / ".git").exists() and (self._repo_path / "HEAD").is_file()
+
+    def _build_git_cmd(self, args: list[str]) -> list[str]:
+        # Spec §1.2 & §1.6: immune to global SSH/GPG signing hangs and Git 3.0
+        # safe.bareRepository=explicit on bare cortex vaults.
+        cmd: list[str] = [_GIT_BIN, "-c", "commit.gpgsign=false", "-c", "tag.gpgSign=false"]
+        is_init = bool(args) and args[0] == "init"
+        if not is_init and "--git-dir" not in args and self._is_bare_repo_root():
+            cmd.extend(["--git-dir", str(self.git_dir)])
+        cmd.extend(args)
+        return cmd
+
+    def _read_config_value_fast(self, section_name: str, key_name: str) -> str:
+        cfg_path = self.git_dir / "config"
+        if not cfg_path.is_file():
+            return ""
+        target_sec = section_name.strip().lower()
+        target_key = key_name.strip().lower()
+        cur_sec = ""
+        try:
+            text = cfg_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+        for raw_line in text.splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith(("#", ";")):
+                continue
+            if line.startswith("[") and line.endswith("]"):
+                cur_sec = line[1:-1].strip().lower()
+                continue
+            if cur_sec == target_sec and "=" in line:
+                k, v = line.split("=", 1)
+                if k.strip().lower() == target_key:
+                    return v.strip().strip('"').strip("'").lower()
+        return ""
+
+    @property
+    def object_format(self) -> str:
+        """Return active repository hash algorithm ('sha1' or 'sha256') (# Spec §1.1)."""
+        if self._object_format_cache is not None:
+            return self._object_format_cache
+        fast_val = self._read_config_value_fast("extensions", "objectformat")
+        if fast_val in ("sha1", "sha256"):
+            self._object_format_cache = fast_val
+            return fast_val
+        res = self.run_git(["rev-parse", "--show-object-format"], check=False)
+        detected = res.stdout.strip().lower() if res.returncode == 0 else ""
+        fmt = detected if detected in ("sha1", "sha256") else "sha1"
+        self._object_format_cache = fmt
+        return fmt
+
     def run_git(
         self,
         args: list[str],
@@ -149,7 +215,7 @@ class GitPlumbing:
         if env_overrides:
             env = {**self._base_env, **env_overrides}
         proc = subprocess.run(  # noqa: S603  # nosec B603
-            [_GIT_BIN, *args],
+            self._build_git_cmd(args),
             cwd=str(self._repo_path),
             input=stdin_text,
             capture_output=True,
@@ -175,15 +241,11 @@ class GitPlumbing:
         env_overrides: dict[str, str] | None = None,
         check: bool = True,
     ) -> subprocess.CompletedProcess[bytes]:
-        env = os.environ.copy()
-        env.setdefault("GIT_AUTHOR_NAME", "GitCortex")
-        env.setdefault("GIT_AUTHOR_EMAIL", "cortex@test.local")
-        env.setdefault("GIT_COMMITTER_NAME", "GitCortex")
-        env.setdefault("GIT_COMMITTER_EMAIL", "cortex@test.local")
+        env = self._base_env
         if env_overrides:
-            env.update(env_overrides)
+            env = {**self._base_env, **env_overrides}
         proc = subprocess.run(  # noqa: S603  # nosec B603
-            [_GIT_BIN, *args],
+            self._build_git_cmd(args),
             cwd=str(self._repo_path),
             input=stdin_bytes,
             capture_output=True,
@@ -232,21 +294,39 @@ class GitPlumbing:
             return len(missing)
 
     def _detect_ref_storage(self) -> str:
-        cfg_storage = self.run_git(
-            ["config", "--get", "extensions.refStorage"], check=False
-        ).stdout.strip()
-        if cfg_storage:
-            ref_storage = cfg_storage
-        elif (self.git_dir / "reftable").is_dir():
-            ref_storage = "reftable"
+        if self._ref_storage_cache is not None:
+            ref_storage = self._ref_storage_cache
         else:
-            ref_storage = "files"
+            fast_cfg = self._read_config_value_fast("extensions", "refstorage")
+            if fast_cfg:
+                ref_storage = fast_cfg
+            elif (self.git_dir / "reftable").is_dir():
+                ref_storage = "reftable"
+            else:
+                cfg_storage = self.run_git(
+                    ["config", "--get", "extensions.refStorage"], check=False
+                ).stdout.strip()
+                ref_storage = cfg_storage or "files"
+            self._ref_storage_cache = ref_storage
         if self._use_reftable and ref_storage != "reftable":
             raise GitCortexError(
                 f"Expected reftable backend, got '{ref_storage}'",
                 exit_code=EXIT_INVALID_ARGS,
             )
         return ref_storage
+
+    def probe_remote_object_format(self, remote: str = "origin") -> str | None:
+        """Probe remote SHA-1/SHA-256 format via Git 2.98 ls-remote --show-object-format."""
+        res = self.run_git(["ls-remote", "--show-object-format", remote], check=False)
+        if res.returncode != 0:
+            return None
+        for line in res.stdout.splitlines():
+            low = line.strip().lower()
+            if "sha256" in low:
+                return "sha256"
+            if "sha1" in low:
+                return "sha1"
+        return None
 
     def _write_cortex_config(
         self, info_dir: Path, *, preset: str, wing_mode: str, explicit: bool
@@ -265,6 +345,46 @@ class GitPlumbing:
         cfg_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         return str(payload["preset"]), str(payload["wing_mode"])
 
+    def _resolve_requested_object_format(self, object_format: str | None) -> str:
+        raw = (
+            object_format
+            or self._requested_object_format
+            or os.environ.get("GIT_CORTEX_OBJECT_FORMAT")
+            or "auto"
+        ).strip().lower()
+        if raw not in ("auto", "sha1", "sha256"):
+            raise GitCortexError(
+                f"Unsupported object_format {raw!r}; expected 'auto', 'sha1', or 'sha256'",
+                exit_code=EXIT_INVALID_ARGS,
+            )
+        return raw
+
+    def _bootstrap_git_repo_and_config(self, *, bare: bool, eff_obj_fmt: str) -> None:
+        self._repo_path.mkdir(parents=True, exist_ok=True)
+        already_init = (self._repo_path / ".git").exists() or (self._repo_path / "HEAD").is_file()
+        if not already_init:
+            init_args = ["init", "-b", "main"]
+            if bare:
+                init_args.append("--bare")
+            if self._use_reftable:
+                init_args.append("--ref-format=reftable")
+            if eff_obj_fmt in ("sha1", "sha256"):
+                init_args.append(f"--object-format={eff_obj_fmt}")
+            self.run_git(init_args)
+            self._git_dir_cache = None
+            self._object_format_cache = None
+            self._ref_storage_cache = None
+
+        for cfg_key, cfg_val in (
+            ("user.name", "GitCortex"),
+            ("user.email", "cortex@test.local"),
+            ("index.sparse", "true"),
+            ("core.splitIndex", "false"),
+            ("transfer.connectivityCheck", "auto"),
+            ("fetch.writeCommitGraph", "true"),
+        ):
+            self.run_git(["config", cfg_key, cfg_val])
+
     def init_cortex_repo(
         self,
         *,
@@ -272,6 +392,7 @@ class GitPlumbing:
         seed_workspace_path: Path | None = None,
         preset: str | None = None,
         wing_mode: str | None = None,
+        object_format: str | None = None,
     ) -> dict[str, Any]:
         eff_preset = (preset or "strict").strip().lower()
         if eff_preset not in ("general", "coding", "strict", "research"):
@@ -281,21 +402,8 @@ class GitPlumbing:
                 exit_code=EXIT_INVALID_ARGS,
             )
         eff_wing_mode = wing_mode or ("strict_vsm" if eff_preset == "strict" else "dynamic")
-
-        self._repo_path.mkdir(parents=True, exist_ok=True)
-        already_init = (self._repo_path / ".git").exists() or (self._repo_path / "HEAD").is_file()
-        if not already_init:
-            init_args = ["init", "-b", "main"]
-            if bare:
-                init_args.append("--bare")
-            if self._use_reftable:
-                init_args.append("--ref-format=reftable")
-            self.run_git(init_args)
-
-        self.run_git(["config", "user.name", "GitCortex"])
-        self.run_git(["config", "user.email", "cortex@test.local"])
-        self.run_git(["config", "index.sparse", "true"])
-        self.run_git(["config", "core.splitIndex", "false"])
+        eff_obj_fmt = self._resolve_requested_object_format(object_format)
+        self._bootstrap_git_repo_and_config(bare=bare, eff_obj_fmt=eff_obj_fmt)
 
         info_dir = self.git_dir / "info"
         info_dir.mkdir(parents=True, exist_ok=True)
@@ -311,6 +419,7 @@ class GitPlumbing:
         )
         hooks = install_hooks(self._repo_path)
         ref_storage = self._detect_ref_storage()
+        active_obj_fmt = self.object_format
 
         seed_wings: tuple[str, ...] | None = None
         if final_preset == "general":
@@ -335,6 +444,7 @@ class GitPlumbing:
             "git_dir": str(self.git_dir),
             "bare": bare,
             "ref_storage": ref_storage,
+            "object_format": active_obj_fmt,
             "preset": final_preset,
             "wing_mode": final_wing_mode,
             "seeded_wings": seeded_wings,
@@ -396,12 +506,35 @@ class GitPlumbing:
         with self._ref_tx_lock():
             yield
 
+    def _run_git_lock_retry(
+        self, args: list[str], *, stdin_text: str | None = None, attempts: int = 3
+    ) -> subprocess.CompletedProcess[str]:
+        last_err: GitCortexError | None = None
+        for idx in range(attempts):
+            try:
+                return self.run_git(args, stdin_text=stdin_text)
+            except GitCortexError as exc:
+                low = str(exc).lower()
+                transient = any(
+                    tok in low for tok in ("cannot lock ref", "transaction prepare", "locked")
+                )
+                last_err = exc
+                if not transient or idx + 1 >= attempts:
+                    raise
+                time.sleep(0.025 * (idx + 1))
+        if last_err is not None:
+            raise last_err
+        raise GitCortexError(
+            f"git {' '.join(args)} failed after retries",
+            exit_code=EXIT_INVALID_ARGS,
+        )
+
     def _cas_update_ref(self, ref_name: str, new_oid: str, old_oid: str | None) -> None:
         if old_oid is None:
             tx = f"start\ncreate {ref_name} {new_oid}\nprepare\ncommit\n"
         else:
             tx = f"start\nupdate {ref_name} {new_oid} {old_oid}\nprepare\ncommit\n"
-        self.run_git(
+        self._run_git_lock_retry(
             ["-c", "core.filesRefLockTimeout=5000", "update-ref", "--stdin"],
             stdin_text=tx,
         )
@@ -595,7 +728,7 @@ class GitPlumbing:
                 src_blob = rev_proc.stdout.strip()
         blob_content = self._render_drawer_blob_content(drawer, src_path, src_blob)
         blob_bytes = blob_content.encode("utf-8")
-        blob_sha = self._git_blob_sha(blob_bytes)
+        blob_sha = self._git_blob_sha(blob_bytes, sha256=(self.object_format == "sha256"))
         cue_clean = drawer.aaak_cue.replace("\n", " ").replace("\r", " ").replace("|", "/").strip()
         commit_msg = self._build_drawer_commit_msg(drawer, blob_sha, cue_clean, src_path, src_blob)
         drawer_rel_path = f"drawers/{drawer.hall.value}/{drawer.room}/{drawer.drawer_id}.md"
@@ -621,11 +754,12 @@ class GitPlumbing:
         return self._read_wing_index_entries(old_tip, None)
 
     def _read_tip_fast(self, target_ref: str) -> str:
-        loose_ref = self.git_dir / target_ref
-        if loose_ref.is_file():
-            val = loose_ref.read_text(encoding="utf-8", errors="replace").strip()
-            if val and not val.startswith("ref:"):
-                return val
+        if self._ref_storage_cache != "reftable":
+            loose_ref = self.git_dir / target_ref
+            if loose_ref.is_file():
+                val = loose_ref.read_text(encoding="utf-8", errors="replace").strip()
+                if val and not val.startswith("ref:"):
+                    return val
         return self._resolve_ref(target_ref) or ""
 
     def commit_drawer(
@@ -826,7 +960,7 @@ class GitPlumbing:
             if clean_line not in lines:
                 lines.append(clean_line)
             merged_text = "\n".join(sorted(set(lines))) + "\n"
-            self.run_git(
+            self._run_git_lock_retry(
                 [
                     "-c",
                     "core.filesRefLockTimeout=5000",

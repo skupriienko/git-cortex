@@ -65,6 +65,8 @@ _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 _NOTE_PREFIXES: tuple[str, ...] = ("T:", "F:", "B:", "E:", "Z:", "P:", "W:")
 _TINBERGEN_KEYS: tuple[str, ...] = ("Mechanism", "Ontogeny", "Function", "Phylogeny")
 _EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+_EMPTY_TREE_SHA256 = "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"
+_EMPTY_TREE_OIDS: frozenset[str] = frozenset({_EMPTY_TREE_SHA, _EMPTY_TREE_SHA256})
 _ZERO_OID_RE = re.compile(r"^0+$")
 _HEX_OID_RE = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
 _PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|PLACEHOLDER|FIXME|XXX)\b", re.IGNORECASE)
@@ -280,7 +282,7 @@ def _collect_commit_text(repo_path: Path, rev: str) -> str:
 
 def _is_reset_commit(tree_sha: str, commit_body: str) -> bool:
     return (
-        tree_sha == _EMPTY_TREE_SHA
+        tree_sha in _EMPTY_TREE_OIDS
         or "EMPTY_ROOM_RESET" in commit_body
         or "Room-Reset: true" in commit_body
     )

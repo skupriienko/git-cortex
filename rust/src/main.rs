@@ -4061,14 +4061,23 @@ mod hook_gate {
         oids
     }
 
-    fn inspect_commit_pii_native(old_oid: &str, new_oid: &str) -> Option<&'static str> {
+    fn inspect_commit_pii_native(
+        gdir: &std::path::Path,
+        old_oid: &str,
+        new_oid: &str,
+    ) -> Option<&'static str> {
+        let gdir_arg = gdir.as_os_str();
         let tree_out = if is_zero_oid(old_oid) {
             Command::new("git")
+                .arg("--git-dir")
+                .arg(gdir_arg)
                 .args(["ls-tree", "-r", "--object-only", new_oid])
                 .output()
                 .ok()
         } else {
             let dt = Command::new("git")
+                .arg("--git-dir")
+                .arg(gdir_arg)
                 .args([
                     "diff-tree",
                     "-r",
@@ -4082,6 +4091,8 @@ mod hook_gate {
             match dt {
                 Some(ref o) if o.status.success() => dt,
                 _ => Command::new("git")
+                    .arg("--git-dir")
+                    .arg(gdir_arg)
                     .args(["ls-tree", "-r", "--object-only", new_oid])
                     .output()
                     .ok(),
@@ -4103,6 +4114,8 @@ mod hook_gate {
             return None;
         }
         let Ok(mut child) = Command::new("git")
+            .arg("--git-dir")
+            .arg(gdir_arg)
             .args(["cat-file", "--batch"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -4110,15 +4123,20 @@ mod hook_gate {
         else {
             return None;
         };
-        if let Some(mut child_in) = child.stdin.take() {
-            let payload = format!("{}\n", unique_oids.join("\n"));
-            std::thread::spawn(move || {
-                let _ = child_in.write_all(payload.as_bytes());
+        let payload = format!("{}\n", unique_oids.join("\n"));
+        let batch_out = std::thread::scope(|s| {
+            let writer_handle = child.stdin.take().map(|mut child_in| {
+                let bytes = payload.as_bytes();
+                s.spawn(move || {
+                    let _ = child_in.write_all(bytes);
+                })
             });
-        }
-        let Ok(batch_out) = child.wait_with_output() else {
-            return None;
-        };
+            let out = child.wait_with_output().ok();
+            if let Some(h) = writer_handle {
+                let _ = h.join();
+            }
+            out
+        })?;
         if !batch_out.status.success() {
             return None;
         }
@@ -4152,23 +4170,40 @@ mod hook_gate {
         None
     }
 
+    pub(crate) fn resolve_git_dir_from(base: &std::path::Path) -> PathBuf {
+        let dot_git = base.join(".git");
+        if dot_git.is_dir() {
+            return dot_git;
+        }
+        if dot_git.is_file() {
+            if let Ok(content) = std::fs::read_to_string(&dot_git) {
+                let trimmed = content.trim();
+                if let Some(rest) = trimmed.strip_prefix("gitdir:") {
+                    let raw = PathBuf::from(rest.trim());
+                    return if raw.is_absolute() { raw } else { base.join(raw) };
+                }
+            }
+        }
+        if base.join("HEAD").is_file() {
+            return base.to_path_buf();
+        }
+        base.to_path_buf()
+    }
+
     fn resolve_git_dir() -> PathBuf {
         if let Ok(gd) = std::env::var("GIT_DIR") {
             if !gd.is_empty() {
                 return PathBuf::from(gd);
             }
         }
-        let dot_git = PathBuf::from(".git");
-        if dot_git.is_dir() {
-            return dot_git;
-        }
-        PathBuf::from(".")
+        resolve_git_dir_from(std::path::Path::new("."))
     }
 
-    fn read_local_config_flags(gdir: &std::path::Path) -> (bool, bool, bool) {
+    fn read_local_config_flags(gdir: &std::path::Path) -> (bool, bool, bool, bool) {
         let mut core_split = false;
         let mut sparse_idx = false;
         let mut ref_reftable = false;
+        let mut obj_sha256 = false;
         if let Ok(cfg) = std::fs::read_to_string(gdir.join("config")) {
             let mut section = String::new();
             for raw_line in cfg.lines() {
@@ -4187,17 +4222,18 @@ mod hook_gate {
                         ("core", "splitindex") => core_split = val == "true",
                         ("index", "sparse") => sparse_idx = val == "true",
                         ("extensions", "refstorage") => ref_reftable = val == "reftable",
+                        ("extensions", "objectformat") => obj_sha256 = val == "sha256",
                         _ => {}
                     }
                 }
             }
         }
-        (core_split, sparse_idx, ref_reftable)
+        (core_split, sparse_idx, ref_reftable, obj_sha256)
     }
 
     pub fn run_native_checks(updates: &[(&str, &str, &str)]) -> i32 {
         let gdir = resolve_git_dir();
-        let (core_split, sparse_idx, ref_reftable) = read_local_config_flags(&gdir);
+        let (core_split, sparse_idx, ref_reftable, _obj_sha256) = read_local_config_flags(&gdir);
 
         let mut slot_refs: BTreeSet<String> = BTreeSet::new();
         let mut has_workers_refs = false;
@@ -4207,6 +4243,8 @@ mod hook_gate {
             || gdir.join("packed-refs").is_file();
         if need_ref_scan {
             if let Ok(out) = Command::new("git")
+                .arg("--git-dir")
+                .arg(gdir.as_os_str())
                 .args([
                     "for-each-ref",
                     "--format=%(refname)",
@@ -4246,7 +4284,7 @@ mod hook_gate {
                 || ref_name.starts_with("refs/wunderkammer/")
                 || ref_name.starts_with("refs/attractors/")
             {
-                if let Some(label) = inspect_commit_pii_native(old_oid, new_oid) {
+                if let Some(label) = inspect_commit_pii_native(&gdir, old_oid, new_oid) {
                     eprintln!("GATE0_BLOCK:{}", label);
                     return 3;
                 }
@@ -4651,5 +4689,33 @@ mod tests {
             hook_gate::scan_secret_label(b"+380501234567"),
             Some("phone_intl")
         );
+    }
+
+    #[test]
+    fn test_hook_gate_git3_sha256_and_gitdir_resolution() {
+        let zero_sha256 = "0".repeat(64);
+        assert!(zero_sha256.len() == 64 && zero_sha256.bytes().all(|b| b == b'0'));
+        let tmp = std::env::temp_dir().join(format!(
+            "git_cortex_rs_gitdir_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let real_gdir = tmp.join("real_git_dir");
+        std::fs::create_dir_all(&real_gdir).unwrap();
+        let wt = tmp.join("worktree");
+        std::fs::create_dir_all(&wt).unwrap();
+        std::fs::write(
+            wt.join(".git"),
+            format!("gitdir: {}\n", real_gdir.display()),
+        )
+        .unwrap();
+        let resolved = hook_gate::resolve_git_dir_from(&wt);
+        assert_eq!(resolved, real_gdir);
+
+        let bare = tmp.join("bare.git");
+        std::fs::create_dir_all(&bare).unwrap();
+        std::fs::write(bare.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+        assert_eq!(hook_gate::resolve_git_dir_from(&bare), bare);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

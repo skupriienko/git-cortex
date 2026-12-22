@@ -1,8 +1,8 @@
-# `git-cortex` Storage, Retrieval, Gate, and Wire Protocol Specification (`v1.0.0`)
+# `git-cortex` Storage, Retrieval, Gate, and Wire Protocol Specification (`v1.1.0`)
 
 - **Document Status** : Normative Technical Specification
-- **Package Version** : `1.0.0`
-- **Minimum Runtime** : Python `3.11+`, Git `>= 2.45` (`reftable` support)
+- **Package Version** : `1.1.0`
+- **Minimum Runtime** : Python `3.11+`, Git `>= 2.45` (`reftable`, SHA-256 & Git 3.0+ ready)
 - **Default Runtime Dependencies** : `0` (pure Python standard library)
 - **Optional Accelerators** : Pure Safe Rust (`#![forbid(unsafe_code)]`) `git-cortex-rs`, optional `[vectors]` ONNX `all-MiniLM-L6-v2`
 - **Character Encoding** : UTF-8 (NUL `U+0000` strictly forbidden in notes, headers, and wire exports)
@@ -147,6 +147,15 @@ All ephemeral files live inside `.git/info/`:
 - `.git/info/cortex_maint.lock` (exclusive `fcntl.flock` sleep maintenance lock)
 - `.git/info/focus_index_<1..4>` (isolated sparse index files per Cowan slot)
 - `.git/info/focus_slots.json` (slot metadata cache)
+
+### 3.4 Git 2.98 and Git 3.0+ Compatibility (`objectFormat=sha256`, `reftable`, Explicit Bare)
+
+`git-cortex v1.1.0` operates natively across both legacy SHA-1 (`40` hex) and Git 3.0+ SHA-256 (`64` hex) object formats as well as both `files` and `reftable` reference backends:
+
+1. **Object-Format Auto-Detection** — `GitPlumbing.object_format` inspects `extensions.objectFormat` via `git rev-parse --show-object-format` and aligns blob hashing (`_git_blob_sha(data, sha256=...)`), `INDEX.aaak` pointers, code-blob staleness checks, and empty-tree reset OIDs (`4b825dc642cb6eb9a060e54bf8d69288fbee4904` for SHA-1; `6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321` for SHA-256).
+2. **`safe.bareRepository=explicit` Compliance** — Every Git subprocess in Python (`GitPlumbing._build_git_cmd`) and in the Rust `reference-transaction` hook (`git-cortex-rs --hook`) passes explicit `--git-dir` on bare repositories and resolves `.git` file pointers for linked worktrees and submodules.
+3. **Git 2.98 Transport & Non-Interactive Plumbing** — `init` configures `transfer.connectivityCheck=auto` and `fetch.writeCommitGraph=true`; internal plumbing commits/tags pass `-c commit.gpgsign=false -c tag.gpgSign=false` so host SSH/GPG signing agents never block headless automation, and ref updates retry transient lock contention (`cannot lock ref`) up to three times with jittered backoff.
+4. **Migration & Self-Healing Cache** — `git-cortex status` reports a deterministic `git3_readiness` audit (detecting deprecated `.git/info/grafts`, `.git/branches`, `.git/remotes`, `core.preferSymlinkRefs`, `core.commentString=auto`, and disabled `hook.reference-transaction.enabled`); `migrate --reftable-in-place` upgrades `files -> reftable` with `git refs verify`, `migrate --to-git3` performs lossless `sha1 -> sha256 + reftable` vault migration with OID remapping and QUIPU sealing, and `query_hybrid_walk(..., self_heal=True)` (alongside MCP `cortex_tunnel`) self-heals corrupt ephemeral `cortex_cache.sqlite3` files while default `self_heal=False` preserves strict `?mode=ro` read-only behavior.
 
 ---
 

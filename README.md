@@ -213,6 +213,31 @@ git-cortex mve --repo /tmp/my-cortex --suite all --json
 
 ---
 
+## Git 2.98 & Git 3.0+ Readiness (`SHA-256`, `reftable`, `safe.bareRepository=explicit`)
+
+`git-cortex` is architected for the upcoming **Git 3.0** breaking defaults announced alongside Git 2.98:
+
+- **Dual SHA-1 (40-hex) & SHA-256 (64-hex) Object Formats:** Initialize native Git 3.0 SHA-256 vaults today (`git-cortex init --object-format sha256 --reftable` or `GIT_CORTEX_OBJECT_FORMAT=sha256`). All `INDEX.aaak` blob hashes, `Blob-SHA` trailers, code-mining bindings, palace empty-tree resets, and Rust Gate-0 checks work identically in 40-hex and 64-hex repositories.
+- **Reftable-Native Reference Storage & In-Place Upgrade:** Defaults to `--ref-format=reftable` with zero direct `.git/refs/` filesystem dependency, plus one-command in-place migration via `git refs migrate --ref-format=reftable` + `git refs verify`.
+- **`safe.bareRepository = explicit` Compliance:** Both Python `GitPlumbing` and the Pure Safe Rust `git-cortex-rs --hook` binary pass explicit `--git-dir` on bare repositories and resolve `.git` worktree pointers cleanly.
+- **Git 2.98 Optimizations & Operational Resilience:** Enables `transfer.connectivityCheck=auto` and `fetch.writeCommitGraph=true` on init, audits `hook.<event>.enabled=false` and removed Git 3.0 artifacts (`info/grafts`, `branches/`, `remotes/`), insulates internal plumbing writes from global GPG/SSH signing hangs (`-c commit.gpgsign=false -c tag.gpgSign=false`), retries transient ref-lock contention, and transparently self-heals corrupted ephemeral SQLite caches from immutable Git plumbing truth.
+
+```bash
+# Audit current vault against Git 2.98 / Git 3.0 BreakingChanges
+git-cortex status --repo /tmp/my-cortex --json
+
+# Initialize a Git 3.0-native SHA-256 + reftable vault today
+git-cortex init --path /tmp/my-cortex-git3 --object-format sha256 --reftable --preset coding --json
+
+# Upgrade an existing files-backed vault in-place to reftable
+git-cortex migrate --repo /tmp/my-cortex --reftable-in-place --json
+
+# Losslessly migrate a SHA-1 vault (drawers, wings, tunnels, FSRS, attractors, logbooks) to SHA-256 + reftable
+git-cortex migrate --repo /tmp/my-cortex --to-git3 /tmp/my-cortex-sha256 --object-format sha256 --json
+```
+
+---
+
 ## Multi-Agent Sharding and Causal Graft Gating
 
 Parallel coding agents write associative tunnels onto disjoint worker shards (`refs/notes/workers/<id>/*`), avoiding the `51.0%` lost-update hazard measured on unsharded `git notes`, and promote speculative `refs/replace/*` grafts only after Pearl `do(X)` harm clearance:

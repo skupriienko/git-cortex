@@ -70,3 +70,21 @@ Run `git-cortex mcp --repo /path/to/cortex` to expose all 19 tools over newline-
   }
 }
 ```
+
+## Git 2.98 and Git 3.0+ Readiness & Instant Migration
+
+`git-cortex v1.1.0` supports both SHA-1 (`40` hex) and Git 3.0 SHA-256 (`64` hex) repositories, `reftable` storage, `safe.bareRepository=explicit`, and Git 2.98 incremental connectivity checks out of the box:
+
+```bash
+# 1. Inspect Git runtime and Git 3.0 readiness flags on an existing vault
+git-cortex status --repo /path/to/cortex --json
+
+# 2. Initialize a new Git 3.0-native SHA-256 + reftable vault directly
+git-cortex init --path /path/to/git3-vault --object-format sha256 --reftable --preset coding
+
+# 3. Upgrade an existing files-backend vault to reftable in-place (runs git refs verify)
+git-cortex migrate --repo /path/to/legacy-vault --reftable-in-place --json
+
+# 4. Perform a lossless SHA-1 -> SHA-256 + reftable vault migration with full OID remapping
+git-cortex migrate --repo /path/to/sha1-vault --to-git3 /path/to/sha256-vault --json
+```

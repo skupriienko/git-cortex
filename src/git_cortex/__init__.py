@@ -12,6 +12,12 @@ from git_cortex.cache import (
     rebuild_cache,
     timeline,
 )
+from git_cortex.compat import (
+    audit_git3_readiness,
+    detect_git_version,
+    migrate_ref_storage_to_reftable,
+    migrate_vault_to_git3,
+)
 from git_cortex.gates import (
     check_barbell_budget,
     check_plumbing_smt,
@@ -117,7 +123,7 @@ from git_cortex.triad_codec import (
 )
 from git_cortex.vault_router import VaultMode, VaultRoute, VaultRouter
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 
 __all__ = [
     "BARBELL_MAX_SPECULATIVE_RATIO",
@@ -181,6 +187,7 @@ __all__ = [
     "__version__",
     "add_entity",
     "add_triple",
+    "audit_git3_readiness",
     "check_barbell_budget",
     "check_plumbing_smt",
     "compute_simhash64",
@@ -191,6 +198,7 @@ __all__ = [
     "decode_tunnel_note",
     "decode_wunderkammer_note",
     "decode_zeigarnik_note",
+    "detect_git_version",
     "detect_palace_ghosting",
     "dump_qloom",
     "dump_quipu",
@@ -212,6 +220,8 @@ __all__ = [
     "invalidate",
     "invalidate_triple",
     "migrate_mempalace",
+    "migrate_ref_storage_to_reftable",
+    "migrate_vault_to_git3",
     "mine_sources",
     "parse_qloom",
     "parse_quipu",

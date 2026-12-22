@@ -1887,10 +1887,8 @@ def _mine_code_file(
         rel_path = fpath.relative_to(root_dir).as_posix()
     except ValueError:
         rel_path = fpath.name
-    src_blob_sha = hashlib.sha1(
-        f"blob {len(raw_bytes)}\x00".encode("ascii") + raw_bytes,
-        usedforsecurity=False,
-    ).hexdigest()
+    use_sha256 = plumbing.object_format == "sha256" if plumbing is not None else False
+    src_blob_sha = GitPlumbing._git_blob_sha(raw_bytes, sha256=use_sha256)  # noqa: SLF001
     file_hash = hashlib.sha256(raw_bytes).hexdigest()
     for c_idx, chunk in enumerate(_chunk_text_blocks(raw_text, chunk_size)):
         item_key = f"file:{fpath}:{file_hash}:{c_idx}"

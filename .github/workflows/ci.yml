@@ -42,6 +42,9 @@ jobs:
           ruff check src tests examples
           mypy --strict src/git_cortex
 
+      - name: Run Git 3.0 readiness gate (SHA-256 + reftable + explicit bare)
+        run: pytest -W error tests/test_git3_compat_and_resilience.py
+
       - name: Run test suite
         run: pytest -W error -m "not fuzz_long"
 

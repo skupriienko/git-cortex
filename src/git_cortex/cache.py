@@ -2498,6 +2498,28 @@ def _prepare_query_lexical(query: str) -> tuple[list[str], list[str], str]:
     return raw_q_tokens, all_q_tokens, f"{query} {q_translit}"
 
 
+def _self_heal_corrupt_cache(repo_path: Path, cache_path: Path, bridge: RustBridge | None) -> bool:
+    """Delete a corrupted ephemeral SQLite cache and rebuild from Git plumbing truth."""
+    _evict_borrowed_cache(cache_path)
+    for sidecar in (
+        cache_path,
+        Path(f"{cache_path}-wal"),
+        Path(f"{cache_path}-shm"),
+    ):
+        with contextlib.suppress(OSError):
+            sidecar.unlink(missing_ok=True)
+    if not ((repo_path / ".git").exists() or (repo_path / "HEAD").is_file()):
+        return False
+    plumbing = GitPlumbing(repo_path, use_reftable=False)
+    try:
+        rebuild_cache(plumbing, incremental=False, bridge=bridge, enable_qvec=False)
+        return cache_path.is_file() and cache_path.stat().st_size > 0
+    except Exception:
+        return False
+    finally:
+        plumbing.close()
+
+
 def query_hybrid_walk(
     repo_path: Path,
     query: str,
@@ -2512,11 +2534,36 @@ def query_hybrid_walk(
     bridge: RustBridge | None = None,
     as_of: str | None = None,
     question_date: str | None = None,
+    self_heal: bool = False,
+    _retried_heal: bool = False,
 ) -> list[SearchHit]:
     """Read-only (?mode=ro) hybrid BM25 + Dense + KMU-2010 + anchors + RRF + 2-hop PPR walk."""
     cache_path = resolve_cache_path(repo_path)
     conn = _borrow_readonly_cache(cache_path)
     if conn is None:
+        if (
+            self_heal
+            and not _retried_heal
+            and cache_path.is_file()
+            and cache_path.stat().st_size > 0
+            and _self_heal_corrupt_cache(repo_path, cache_path, bridge)
+        ):
+            return query_hybrid_walk(
+                repo_path,
+                query,
+                seed_sha=seed_sha,
+                wing=wing,
+                hall=hall,
+                hops=hops,
+                top_k=top_k,
+                include_historical=include_historical,
+                sae_profile=sae_profile,
+                bridge=bridge,
+                as_of=as_of,
+                question_date=question_date,
+                self_heal=False,
+                _retried_heal=True,
+            )
         return []
     try:
         now = (_parse_iso_dt(as_of) if as_of else None) or datetime.now(UTC)
@@ -2652,6 +2699,30 @@ def query_hybrid_walk(
         ]
         hits.sort(key=lambda h: (-h.score, h.sha))
         return hits[:top_k]
+    except sqlite3.DatabaseError:
+        _evict_borrowed_cache(cache_path)
+        if (
+            self_heal
+            and not _retried_heal
+            and _self_heal_corrupt_cache(repo_path, cache_path, bridge)
+        ):
+            return query_hybrid_walk(
+                repo_path,
+                query,
+                seed_sha=seed_sha,
+                wing=wing,
+                hall=hall,
+                hops=hops,
+                top_k=top_k,
+                include_historical=include_historical,
+                sae_profile=sae_profile,
+                bridge=bridge,
+                as_of=as_of,
+                question_date=question_date,
+                self_heal=False,
+                _retried_heal=True,
+            )
+        return []
     except sqlite3.Error:
         _evict_borrowed_cache(cache_path)
         return []

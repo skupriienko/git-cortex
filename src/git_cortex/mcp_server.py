@@ -101,6 +101,11 @@ MCP_TOOLS: tuple[dict[str, Any], ...] = (
             "path": {"type": "string", "description": "Optional repository path override."},
             "bare": {"type": "boolean", "default": False},
             "use_reftable": {"type": "boolean", "default": True},
+            "object_format": {
+                "type": "string",
+                "enum": ["auto", "sha1", "sha256"],
+                "default": "auto",
+            },
             "preset": {
                 "type": "string",
                 "enum": ["general", "coding", "research", "strict"],
@@ -600,16 +605,18 @@ def _tool_init(repo_path: Path, args: dict[str, Any], _bridge: RustBridge) -> di
     target = Path(str(args["path"])).expanduser() if args.get("path") else repo_path
     bare = bool(args.get("bare", False))
     use_reftable = bool(args.get("use_reftable", True))
+    object_format = str(args.get("object_format") or "auto").strip().lower()
     seed_raw = args.get("seed_workspace_path")
     seed_path = Path(str(seed_raw)).expanduser() if isinstance(seed_raw, str) and seed_raw else None
     preset = str(args["preset"]) if args.get("preset") else None
     wing_mode = str(args["wing_mode"]) if args.get("wing_mode") else None
-    plumbing = GitPlumbing(target, use_reftable=use_reftable)
+    plumbing = GitPlumbing(target, use_reftable=use_reftable, object_format=object_format)
     result = plumbing.init_cortex_repo(
         bare=bare,
         seed_workspace_path=seed_path,
         preset=preset,
         wing_mode=wing_mode,
+        object_format=object_format,
     )
     hooks = install_hooks(plumbing.repo_path)
     return {
@@ -1063,7 +1070,8 @@ def _tool_wunderkammer(
             raise GitCortexError(
                 "summary is required for wunderkammer add", exit_code=EXIT_INVALID_ARGS
             )
-        sha = str(args.get("sha") or hashlib.sha256(summary.encode("utf-8")).hexdigest()[:40])
+        oid_len = 64 if plumbing.object_format == "sha256" else 40
+        sha = str(args.get("sha") or hashlib.sha256(summary.encode("utf-8")).hexdigest()[:oid_len])
         anomaly = WunderkammerAnomaly(
             sha=sha,
             paradigm=str(args.get("paradigm", "P1")),
@@ -1187,10 +1195,11 @@ def _tool_status(repo_path: Path, args: dict[str, Any], bridge: RustBridge) -> d
         resolve_cache_path,
         zpd_review_queue,
     )
+    from git_cortex.compat import audit_git3_readiness  # noqa: PLC0415
     from git_cortex.creativity import get_wunderkammer_status  # noqa: PLC0415
 
     due_limit = int(args.get("due_limit", 10))
-    plumbing = GitPlumbing(repo_path)
+    plumbing = GitPlumbing(repo_path, use_reftable=False)
     cache_path = resolve_cache_path(repo_path)
     cache_exists = cache_path.is_file() and cache_path.stat().st_size > 0
     cache_checksum = compute_cache_checksum(cache_path) if cache_exists else ""
@@ -1204,12 +1213,16 @@ def _tool_status(repo_path: Path, args: dict[str, Any], bridge: RustBridge) -> d
         "psi_crisis": 0.0,
         "trigger": "NORMAL_SCIENCE",
     }
+    git_compat: dict[str, Any] = {}
+    object_format = "sha1"
     if initialized:
         try:
             focus_slots = [to_jsonable(s) for s in plumbing.get_focus_slots()]
             objects = plumbing.count_objects()
             attractors_count = len(plumbing.list_attractors())
             wunderkammer = get_wunderkammer_status(plumbing)
+            object_format = plumbing.object_format
+            git_compat = audit_git3_readiness(plumbing)
         except (GitCortexError, OSError):
             initialized = False
 
@@ -1218,6 +1231,8 @@ def _tool_status(repo_path: Path, args: dict[str, Any], bridge: RustBridge) -> d
         "ok": True,
         "initialized": initialized,
         "repo_path": str(repo_path),
+        "object_format": object_format,
+        "git_compat": git_compat,
         "focus_slots": focus_slots,
         "zpd_due_count": len(due),
         "zpd_due": due,
@@ -1894,9 +1909,35 @@ def _tool_migrate(repo_path: Path, args: dict[str, Any], _bridge: RustBridge) ->
     from git_cortex.migrators import migrate_mempalace  # noqa: PLC0415
 
     target = str(args.get("target") or "mempalace").strip().lower()
+    if target == "reftable":
+        from git_cortex.compat import migrate_ref_storage_to_reftable  # noqa: PLC0415
+
+        plumbing = GitPlumbing(repo_path, use_reftable=False)
+        try:
+            return migrate_ref_storage_to_reftable(
+                plumbing,
+                dry_run=bool(args.get("dry_run", False)),
+            )
+        finally:
+            plumbing.close()
+    if target == "git3":
+        from git_cortex.compat import migrate_vault_to_git3  # noqa: PLC0415
+
+        dst_raw = str(args.get("dst_path") or "").strip()
+        if not dst_raw:
+            raise GitCortexError(
+                "dst_path is required for git3 migration",
+                exit_code=EXIT_INVALID_ARGS,
+            )
+        return migrate_vault_to_git3(
+            repo_path,
+            Path(dst_raw).expanduser(),
+            object_format=str(args.get("object_format") or "sha256"),
+            bare=bool(args.get("bare", False)),
+        )
     if target != "mempalace":
         raise GitCortexError(
-            f"Unsupported migrate target {target!r}; expected 'mempalace'",
+            f"Unsupported migrate target {target!r}; expected 'mempalace', 'reftable', or 'git3'",
             exit_code=EXIT_INVALID_ARGS,
         )
     source_dir = str(args.get("source_dir") or "~/.mempalace")

@@ -469,8 +469,34 @@ def _build_v03_subparsers(sub: argparse._SubParsersAction[argparse.ArgumentParse
     p_wk.add_argument("--limit", type=int, default=8)
     p_wk.add_argument("--max-chars", type=int, default=1200)
 
-    p_mig = sub.add_parser("migrate", help="Migrate external memory stores (e.g. MemPalace).")
+    p_mig = sub.add_parser(
+        "migrate", help="Migrate external memory stores (MemPalace) or upgrade vault to Git 3.0+."
+    )
     _add_common_flags(p_mig)
+    p_mig.add_argument(
+        "--to-git3",
+        dest="to_git3",
+        default=None,
+        help="Destination path for lossless SHA-256 + reftable Git 3.0+ vault migration.",
+    )
+    p_mig.add_argument(
+        "--object-format",
+        dest="object_format",
+        choices=["sha256", "sha1"],
+        default="sha256",
+        help="Target Git object format for --to-git3 migration (default: sha256).",
+    )
+    p_mig.add_argument(
+        "--bare",
+        action="store_true",
+        help="Initialize --to-git3 destination as a bare repository.",
+    )
+    p_mig.add_argument(
+        "--reftable-in-place",
+        action="store_true",
+        help="Migrate ref storage in-place from files to reftable via git refs migrate.",
+    )
+    p_mig.add_argument("--dry-run", action="store_true")
     msub = p_mig.add_subparsers(dest="migrate_target")
     p_mp = msub.add_parser("mempalace", help="Migrate ~/.mempalace strictly ?mode=ro via keyset.")
     _add_common_flags(p_mp)
@@ -519,6 +545,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_init.add_argument("--bare", action="store_true", help="Initialize as a bare repository.")
     p_init.add_argument("--reftable", action=argparse.BooleanOptionalAction, default=True)
+    p_init.add_argument(
+        "--object-format",
+        dest="object_format",
+        choices=["auto", "sha1", "sha256"],
+        default="auto",
+        help="Git object hash format: auto (Git default), sha1, or sha256 (Git 3.0 default).",
+    )
     p_init.add_argument(
         "--preset",
         choices=["general", "coding", "research", "strict"],
@@ -598,6 +631,7 @@ def _dispatch_init(args: argparse.Namespace, repo_path: Path) -> tuple[str, dict
         "path": args.path or str(repo_path),
         "bare": bool(args.bare),
         "use_reftable": bool(args.reftable),
+        "object_format": str(getattr(args, "object_format", "auto") or "auto"),
         "preset": args.preset,
         "wing_mode": args.wing_mode,
         "seed_workspace_path": seed,
@@ -992,9 +1026,24 @@ def _dispatch_wake_up(args: argparse.Namespace, _repo_path: Path) -> tuple[str, 
 
 
 def _dispatch_migrate(args: argparse.Namespace, _repo_path: Path) -> tuple[str, dict[str, Any]]:
+    if getattr(args, "reftable_in_place", False):
+        return "cortex_migrate", {
+            "target": "reftable",
+            "dry_run": bool(getattr(args, "dry_run", False)),
+        }
+    if getattr(args, "to_git3", None):
+        return "cortex_migrate", {
+            "target": "git3",
+            "dst_path": str(args.to_git3),
+            "object_format": str(getattr(args, "object_format", "sha256") or "sha256"),
+            "bare": bool(getattr(args, "bare", False)),
+        }
     target = getattr(args, "migrate_target", None)
     if target != "mempalace":
-        raise GitCortexError("Specify migrate target: mempalace", exit_code=EXIT_INVALID_ARGS)
+        raise GitCortexError(
+            "Specify migrate target: mempalace, --reftable-in-place, or --to-git3 <dst>",
+            exit_code=EXIT_INVALID_ARGS,
+        )
     return "cortex_migrate", {
         "target": "mempalace",
         "source_dir": args.source,
