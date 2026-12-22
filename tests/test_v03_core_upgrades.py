@@ -26,7 +26,12 @@ from git_cortex.rust_bridge import CONCEPT_ANCHORS_UK_EN, RustBridge, extract_co
 
 
 def _git(repo: Path, *args: str) -> str:
-    return GitPlumbing(repo, use_reftable=False).run_git(list(args)).stdout.strip()
+    prefix = (
+        ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
+        if args and args[0] in {"commit", "tag"}
+        else []
+    )
+    return GitPlumbing(repo, use_reftable=False).run_git([*prefix, *args]).stdout.strip()
 
 
 def test_gc3_p0_1_bilingual_anchors_and_dense_paraphrase_recall(tmp_path: Path) -> None:

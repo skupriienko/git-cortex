@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-22
+
+- Synchronize pyproject.toml, rust/Cargo.toml, and git_cortex.__version__ to 1.0.1, verify py.typed wheel packaging and Rust microkernel tests, and align Forge release metadata.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

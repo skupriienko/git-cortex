@@ -68,7 +68,7 @@ class HypothesisCortexStateMachine(RuleBasedStateMachine):
         self.blob_to_drawer: dict[str, str] = {}
         self.canonical_tunnels: set[str] = set()
         self.worker_tunnels: dict[str, set[str]] = {}
-        self.slots: dict[int, str] = {1: "coding"}
+        self.slots: dict[int, tuple[str, str]] = {1: ("coding", "general")}
         self.active_slot: int = 1
         self.cache_built: bool = False
         self.last_checksum: str = ""
@@ -154,9 +154,9 @@ class HypothesisCortexStateMachine(RuleBasedStateMachine):
             return
 
         all_full = len(self.slots) >= COWAN_MAX_SLOTS
-        cur_wing = self.slots.get(slot)
+        cur_slot = self.slots.get(slot)
         should_conflict = (
-            all_full and (not force_evict) and cur_wing is not None and cur_wing != wing
+            all_full and (not force_evict) and cur_slot is not None and cur_slot != (wing, "r")
         )
         if should_conflict:
             with pytest.raises(CapacityError):
@@ -165,7 +165,7 @@ class HypothesisCortexStateMachine(RuleBasedStateMachine):
 
         state = self.plumbing.switch_focus_slot(slot, wing=wing, room="r", force_evict=force_evict)
         assert state.slot == slot and state.wing == wing and state.active is True
-        self.slots[slot] = wing
+        self.slots[slot] = (wing, "r")
         self.active_slot = slot
         self._dirty_slots = True
 
@@ -231,8 +231,9 @@ class HypothesisCortexStateMachine(RuleBasedStateMachine):
             live_slots = self.plumbing.get_focus_slots()
             live_by_id = {s.slot: s for s in live_slots}
             assert set(live_by_id.keys()) == set(self.slots.keys())
-            for slot_idx, exp_wing in self.slots.items():
+            for slot_idx, (exp_wing, exp_room) in self.slots.items():
                 assert live_by_id[slot_idx].wing == exp_wing
+                assert live_by_id[slot_idx].room == exp_room
                 assert live_by_id[slot_idx].active == (slot_idx == self.active_slot)
             self._dirty_slots = False
 

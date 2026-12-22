@@ -357,7 +357,13 @@ def test_deterministic_long_fuzz_3000_runs() -> None:
         try:
             _ = validate_single_line_note(sample)
             _ = scrub_secrets_and_pii(sample)
-            _ = _parse_drawer_blob(sample)
+            _ = _parse_drawer_blob(
+                sample,
+                f"drawers/hl_evidentiary/r/d_{idx}.md",
+                "a" * 40,
+                "b" * 40,
+                "coding",
+            )
             _ = _tokenize(sample)
         except ValueError:
             continue

@@ -117,7 +117,7 @@ from git_cortex.triad_codec import (
 )
 from git_cortex.vault_router import VaultMode, VaultRoute, VaultRouter
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 __all__ = [
     "BARBELL_MAX_SPECULATIVE_RATIO",

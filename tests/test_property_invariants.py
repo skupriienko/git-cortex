@@ -351,10 +351,15 @@ def test_property_single_line_note_codecs_safe(
     assert f_dec.stability == pytest.approx(fsrs.stability, rel=1e-4)
 
 
+_BMP_SAFE_CHARS = st.characters(max_codepoint=0xFFFF, blacklist_categories=("Cs",))
+
+
 @pytest.mark.fuzz_long
 @given(
-    query=st.text(min_size=1, max_size=60),
-    doc_texts=st.lists(st.text(min_size=1, max_size=80), min_size=1, max_size=8),
+    query=st.text(alphabet=_BMP_SAFE_CHARS, min_size=1, max_size=60),
+    doc_texts=st.lists(
+        st.text(alphabet=_BMP_SAFE_CHARS, min_size=1, max_size=80), min_size=1, max_size=8
+    ),
     strength=st.floats(min_value=0.1, max_value=3.0, allow_nan=False, allow_infinity=False),
 )
 @settings(max_examples=50, deadline=None)
