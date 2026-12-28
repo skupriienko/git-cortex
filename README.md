@@ -19,7 +19,7 @@ External memory servers demand background daemons, burn LLM tokens on every writ
 
 ## Quickstart
 
-See the sections below for `git-cortex` operational details.
+Install zero-dependency core (`pip install git-cortex`) and see the sections on architecture, benchmarks, and CLI/MCP usage below.
 
 ## Why git-cortex Is #1 — Unique Capabilities No Competitor Combines
 
@@ -77,9 +77,7 @@ See [docs/SPECIFICATION.md](docs/SPECIFICATION.md), [docs/ARCHITECTURE_AND_RATIO
 
 ## Competitive Comparison Matrix
 
-See the sections below for `git-cortex` operational details.
-
-| Dimension | `git-cortex` | Ad-hoc Scripts | Heavyweight Platforms | Manual Workflow |
+| Dimension | `git-cortex` | Mem0 | Zep / Graphiti | MemPalace |
 | :--- | :---: | :---: | :---: | :---: |
 | Offline deterministic execution | Yes | Partial | No (cloud/JVM) | No |
 | Zero heavyweight runtime deps | Yes | Yes | No | N/A |
