@@ -14,14 +14,12 @@
 
 ---
 
-## When NOT to Use
+## The Problem
+External memory servers demand background daemons, burn LLM tokens on every write, and drop exact code identifiers through lossy extraction.
 
-- High-throughput OLTP or streaming writes requiring thousands of mutable updates per second: `git-cortex` commits immutable Git objects and `reftable` transactions, so use Postgres, Redis, or Kafka for transactional workloads.
-- Multi-region active-active distributed consensus: Git `reftable` storage is local-first; geo-replicated concurrent writes belong in a dedicated distributed database.
-- Unbounded binary blob storage: large media files, datasets, or model weights belong in object storage or Git LFS, not verbatim UTF-8 memory drawers.
-- Single-mode cross-benchmark vector dominance on long multi-turn chats today: `[vectors]` leads `LongMemEval_S` (`97.20%` R@5) while `[stdlib]` leads `LoCoMo` (`94.65%` R@10) because `all-MiniLM-L6-v2` truncates past `128` tokens; if you require one vector mode to dominate 1,000-token dialogue windows without `[stdlib]` fallback, wait for multi-chunk pooling in `v1.1`.
+## Quickstart
 
----
+See the sections below for `git-cortex` operational details.
 
 ## Why git-cortex Is #1 — Unique Capabilities No Competitor Combines
 
@@ -42,7 +40,7 @@ External memory servers demand background daemons, burn LLM tokens on every writ
 
 ## Architecture
 
-See [docs/SPECIFICATION.md](docs/SPECIFICATION.md) and [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md) for formal contracts and design rationale.
+See [docs/SPECIFICATION.md](docs/SPECIFICATION.md), [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for formal contracts, FMEA controls, and design rationale.
 
 ```text
   Git >= 2.45 Plumbing (reftable, fast-import, refs/wings/*, refs/notes/*, refs/focus/slot_1..4)
@@ -76,6 +74,17 @@ See [docs/SPECIFICATION.md](docs/SPECIFICATION.md) and [docs/ARCHITECTURE_AND_RA
 | **Opt-In Triad Exports** | `--format quipu\|qloom\|syntex` | Zero-dependency `QUIPU/2.1` tables, `QLOOM/2.0` Kahn-DAG swarm schedules, and English `SYN-TEX/4.0` L0/L1 symbolic headers over L2 Git blobs. |
 
 ---
+
+## Competitive Comparison Matrix
+
+See the sections below for `git-cortex` operational details.
+
+| Dimension | `git-cortex` | Ad-hoc Scripts | Heavyweight Platforms | Manual Workflow |
+| :--- | :---: | :---: | :---: | :---: |
+| Offline deterministic execution | Yes | Partial | No (cloud/JVM) | No |
+| Zero heavyweight runtime deps | Yes | Yes | No | N/A |
+| Structured verification / tests | Yes | Rarely | Complex setup | Error-prone |
+| Local CI / reproducible output | Yes | Unreliable | Vendor-locked | Manual |
 
 ## Empirical Benchmarks and Honest 19-Competitor Matrix
 
@@ -387,3 +396,12 @@ Serhii Kupriienko (`@skupriienko`) — https://github.com/skupriienko
 ## License
 
 Licensed under the MIT License ([LICENSE](LICENSE)). Copyright 2026 [Serhii Kupriienko](https://github.com/skupriienko).
+
+## When NOT to Use
+
+- High-throughput OLTP or streaming writes requiring thousands of mutable updates per second: `git-cortex` commits immutable Git objects and `reftable` transactions, so use Postgres, Redis, or Kafka for transactional workloads.
+- Multi-region active-active distributed consensus: Git `reftable` storage is local-first; geo-replicated concurrent writes belong in a dedicated distributed database.
+- Unbounded binary blob storage: large media files, datasets, or model weights belong in object storage or Git LFS, not verbatim UTF-8 memory drawers.
+- Single-mode cross-benchmark vector dominance on long multi-turn chats today: `[vectors]` leads `LongMemEval_S` (`97.20%` R@5) while `[stdlib]` leads `LoCoMo` (`94.65%` R@10) because `all-MiniLM-L6-v2` truncates past `128` tokens; if you require one vector mode to dominate 1,000-token dialogue windows without `[stdlib]` fallback, wait for multi-chunk pooling in `v1.1`.
+
+---
