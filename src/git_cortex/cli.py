@@ -300,23 +300,23 @@ def _build_capsule_and_ops_subparsers(
 ) -> None:
     _build_capsule_subparser(sub)
 
-    p_op = sub.add_parser("operad", help="Export, verify, or import .bwiop.json capsules.")
+    p_op = sub.add_parser("operad", help="Export, verify, or import .opcap.json capsules.")
     _add_common_flags(p_op)
     osub = p_op.add_subparsers(dest="operad_action")
-    p_oexp = osub.add_parser("export", help="Export a wing to a sealed .bwiop.json capsule.")
+    p_oexp = osub.add_parser("export", help="Export a wing to a sealed .opcap.json capsule.")
     _add_common_flags(p_oexp)
     p_oexp.add_argument("--wing", required=True)
-    p_oexp.add_argument("--out", default=None, help="Optional output .bwiop.json file path.")
+    p_oexp.add_argument("--out", default=None, help="Optional output .opcap.json file path.")
     p_oexp.add_argument("--max-taint", choices=["T0", "T1", "T2", "T3"], default="T2")
     p_oexp.add_argument("--secret", default=None)
 
-    p_over = osub.add_parser("verify", help="Verify an exported .bwiop.json capsule.")
+    p_over = osub.add_parser("verify", help="Verify an exported .opcap.json capsule.")
     _add_common_flags(p_over)
     p_over.add_argument("--file", required=True)
     p_over.add_argument("--secret", default=None)
 
     p_oimp = osub.add_parser(
-        "import", help="Import a verified .bwiop.json capsule into refs/wings/federated."
+        "import", help="Import a verified .opcap.json capsule into refs/wings/federated."
     )
     _add_common_flags(p_oimp)
     p_oimp.add_argument("--file", required=True)

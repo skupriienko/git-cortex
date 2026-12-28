@@ -405,7 +405,7 @@ class BatchDiamondResult:
 
 
 @dataclass(frozen=True)
-class BwiopCapsule:
+class OperadCapsule:
     schema: str
     format: str
     version: str

@@ -23,8 +23,8 @@ from git_cortex.cache import (
 from git_cortex.capsule_bridge import (
     CapsuleGatewayAdapter,
     build_offline_p0_p15_dossier,
-    export_bwiop_capsule,
-    verify_bwiop_capsule,
+    export_opcap_capsule,
+    verify_opcap_capsule,
 )
 from git_cortex.cli import main as cli_main
 from git_cortex.creativity import run_ecn_gate
@@ -85,14 +85,14 @@ def test_reg_01_unsigned_operad_verify_fails_closed(tmp_path: Path) -> None:
             created_at="2026-12-18T00:00:00Z",
         )
     )
-    capsule = export_bwiop_capsule(plumbing, "coding")
+    capsule = export_opcap_capsule(plumbing, "coding")
     tampered = capsule.to_dict()
     tampered["attestation"] = {"algorithm": "HMAC-SHA256", "hmac_sha256": ""}
-    ver = verify_bwiop_capsule(tampered)
+    ver = verify_opcap_capsule(tampered)
     assert ver["verified"] is False
 
     with pytest.raises(GateBlockedError):
-        export_bwiop_capsule(plumbing, "coding", max_taint=TaintLevel.T3)
+        export_opcap_capsule(plumbing, "coding", max_taint=TaintLevel.T3)
 
     nodes = [{"id": "a", "inputs": [], "outputs": ["Out"], "taint": "T0"}]
     for fallback in (True, False):
@@ -239,7 +239,7 @@ def test_reg_05_sqlite_json_each_and_aaak_cue_hydration(tmp_path: Path) -> None:
     plumbing.close()
 
 
-def test_reg_06_bwi_os_dossier_schema_p0_p15() -> None:
+def test_reg_06_dossier_schema_p0_p15() -> None:
     """REG-06: Offline P.0-P.15 dossier exposes full schema and passes ECN Q.1-Q.20 gate."""
     bridge = RustBridge(force_fallback=True)
     try:

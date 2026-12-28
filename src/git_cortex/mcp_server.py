@@ -271,7 +271,7 @@ MCP_TOOLS: tuple[dict[str, Any], ...] = (
     ),
     _tool_spec(
         "cortex_operad",
-        "Export, verify, or import .bwiop.json operad capsules with taint and QUIPU/2.0 seals.",
+        "Export, verify, or import .opcap.json operad capsules with taint and QUIPU/2.0 seals.",
         {
             "action": {"type": "string", "enum": ["export", "verify", "import"]},
             "wing": {"type": "string"},
@@ -1133,9 +1133,9 @@ def _tool_capsule_synthesize(
 
 def _tool_operad(repo_path: Path, args: dict[str, Any], bridge: RustBridge) -> dict[str, Any]:
     from git_cortex.capsule_bridge import (  # noqa: PLC0415
-        export_bwiop_capsule,
-        import_bwiop_capsule,
-        verify_bwiop_capsule,
+        export_opcap_capsule,
+        import_opcap_capsule,
+        verify_opcap_capsule,
     )
 
     action = str(args.get("action", "")).strip()
@@ -1147,7 +1147,7 @@ def _tool_operad(repo_path: Path, args: dict[str, Any], bridge: RustBridge) -> d
         if not wing:
             raise GitCortexError("wing is required for operad export", exit_code=EXIT_INVALID_ARGS)
         max_taint = _parse_taint(str(args.get("max_taint", "T2")))
-        capsule = export_bwiop_capsule(
+        capsule = export_opcap_capsule(
             plumbing, wing, max_taint=max_taint, secret=secret, bridge=bridge
         )
         return {"ok": True, "action": "export", "capsule": capsule.to_dict()}
@@ -1157,7 +1157,7 @@ def _tool_operad(repo_path: Path, args: dict[str, Any], bridge: RustBridge) -> d
             raise GitCortexError(
                 "capsule object is required for operad verify", exit_code=EXIT_INVALID_ARGS
             )
-        res = verify_bwiop_capsule(capsule_obj, secret=secret, bridge=bridge)
+        res = verify_opcap_capsule(capsule_obj, secret=secret, bridge=bridge)
         return {"ok": bool(res.get("verified", False)), "action": "verify", **res}
     if action == "import":
         capsule_obj = args.get("capsule")
@@ -1165,7 +1165,7 @@ def _tool_operad(repo_path: Path, args: dict[str, Any], bridge: RustBridge) -> d
             raise GitCortexError(
                 "capsule object is required for operad import", exit_code=EXIT_INVALID_ARGS
             )
-        res = import_bwiop_capsule(plumbing, capsule_obj, secret=secret, bridge=bridge)
+        res = import_opcap_capsule(plumbing, capsule_obj, secret=secret, bridge=bridge)
         return {"ok": True, "action": "import", **res}
     raise GitCortexError(
         f"Unsupported operad action {action!r}; expected export|verify|import",

@@ -25,10 +25,10 @@ from git_cortex.cache import (
 )
 from git_cortex.capsule_bridge import (
     CapsuleGatewayAdapter,
-    export_bwiop_capsule,
-    import_bwiop_capsule,
+    export_opcap_capsule,
     import_memory_capsule,
-    verify_bwiop_capsule,
+    import_opcap_capsule,
+    verify_opcap_capsule,
 )
 from git_cortex.creativity import (
     commit_bisociation_octopus,
@@ -420,7 +420,7 @@ def test_creativity_po_graft_causal_do_and_wunderkammer(tmp_path: Path) -> None:
     assert get_wunderkammer_status(plumbing)["open_anomalies"] == 3
 
 
-def test_capsule_bridge_loopback_offline_online_and_bwiop(tmp_path: Path) -> None:
+def test_capsule_bridge_loopback_offline_online_and_opcap(tmp_path: Path) -> None:
     # 1. Strict 127.0.0.1 loopback policy
     with pytest.raises(GatewayClientError):
         CapsuleGatewayAdapter(base_url="http://0.0.0.0:8748")
@@ -527,7 +527,7 @@ def test_capsule_bridge_loopback_offline_online_and_bwiop(tmp_path: Path) -> Non
         server.server_close()
 
 
-def test_bwiop_capsule_and_workspace_import(tmp_path: Path) -> None:
+def test_opcap_capsule_and_workspace_import(tmp_path: Path) -> None:
     plumbing = _make_repo(tmp_path)
     plumbing.commit_drawer(
         DrawerRecord(
@@ -539,21 +539,21 @@ def test_bwiop_capsule_and_workspace_import(tmp_path: Path) -> None:
             aaak_cue="SCI:CLEAN",
         )
     )
-    cap = export_bwiop_capsule(plumbing, "science")
-    ver = verify_bwiop_capsule(cap)
+    cap = export_opcap_capsule(plumbing, "science")
+    ver = verify_opcap_capsule(cap)
     assert ver["verified"] is True
 
     # Tamper 1 byte -> rejected
     tampered = cap.to_dict()
     tampered["metadata"]["title"] = "Tampered"
-    assert verify_bwiop_capsule(tampered)["verified"] is False
+    assert verify_opcap_capsule(tampered)["verified"] is False
 
     # T3 export forbidden (exit 3)
     with pytest.raises(GateBlockedError) as g_exc:
-        export_bwiop_capsule(plumbing, "science", max_taint=TaintLevel.T3)
+        export_opcap_capsule(plumbing, "science", max_taint=TaintLevel.T3)
     assert g_exc.value.exit_code == EXIT_GATE0_BLOCK
 
-    imp = import_bwiop_capsule(plumbing, cap)
+    imp = import_opcap_capsule(plumbing, cap)
     assert imp["target_ref"] == f"refs/wings/federated/{cap.capsule_id}"
 
     # 5. --seed-workspace read-only importer

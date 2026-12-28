@@ -95,7 +95,7 @@ All authoritative memory state MUST reside inside the target repository's `.git`
 | Reference Namespace | Mutability Model | Purpose |
 | :--- | :--- | :--- |
 | `refs/wings/<wing>` | Append-only commit chain | Verbatim UTF-8 drawers (`drawers/<room>/<drawer_id>.md`) and `INDEX.aaak` pointer tables |
-| `refs/wings/federated/<domain>` | Append-only commit chain | Imported `.bwiop.json` operad capsules verified under `QUIPU/2.0` HMAC-SHA256 |
+| `refs/wings/federated/<domain>` | Append-only commit chain | Imported `.opcap.json` operad capsules verified under `QUIPU/2.0` HMAC-SHA256 |
 | `refs/notes/tunnels` | Single-line `cat_sort_uniq` | Associative cross-wing edges (`T:`) attached to commit/blob SHAs |
 | `refs/notes/fsrs` | Single-line `cat_sort_uniq` | FSRS v5 spaced-repetition difficulty, stability, reps, and lapses (`F:`) |
 | `refs/notes/bitemporal` | Single-line `cat_sort_uniq` | Append-only bi-temporal triples (`B:`) carrying `valid_from`, `valid_to`, `superseded_by`, `tx_at` |
@@ -347,9 +347,9 @@ Promoting a speculative `refs/replace/*` graft into a canonical Wing via `brains
 2. **Abduction–Action–Prediction** — Computes baseline target value $Y_0$, applies intervention $do(X = x)$, evaluates post-intervention target $Y_1$, and computes Average Causal Effect $\text{ACE} = Y_1 - Y_0$.
 3. **Counterfactual Harm Guard** — If computed harm exceeds `harm_threshold` (default `0.25`), promotion raises `CausalBlockError` (`EXIT_FILTER_OR_CAUSAL_BLOCK = 7`) and leaves `refs/wings/*` untouched.
 
-### 8.5 Operadic Capsules (`.bwiop.json`) and Taint Containment
+### 8.5 Operadic Capsules (`.opcap.json`) and Taint Containment
 
-`operad export` packages a Wing into a `BwiopCapsule` (`schema: "QUIPU/2.0"`, `format: "bwiop"`) signed with `HMAC-SHA256` (`seal_quipu`). `T3`-tainted records are blocked from export when `--max-taint` is `T0`, `T1`, or `T2` (`exit 3`). `operad verify` and `operad import` validate acyclic node wiring, port type compatibility, taint non-escalation (`T0 <= T1 <= T2 <= T3`), and constant-time HMAC signature verification before committing into `refs/wings/federated/<domain>`.
+`operad export` packages a Wing into an `OperadCapsule` (`schema: "QUIPU/2.0"`, `format: "opcap"`) signed with `HMAC-SHA256` (`seal_quipu`). `T3`-tainted records are blocked from export when `--max-taint` is `T0`, `T1`, or `T2` (`exit 3`). `operad verify` and `operad import` validate acyclic node wiring, port type compatibility, taint non-escalation (`T0 <= T1 <= T2 <= T3`), and constant-time HMAC signature verification before committing into `refs/wings/federated/<domain>`.
 
 ---
 
@@ -636,7 +636,7 @@ Every tool returns a JSON-RPC 2.0 `tools/call` payload bounded to `<= 8,000` cha
 | 7 | `cortex_logbook` | *(none)* | Append Captain's Logbook or run Quintus-Locus mod-5 check |
 | 8 | `cortex_wunderkammer` | *(none)* | Query Kuhn anomaly crisis status or record anomaly |
 | 9 | `cortex_capsule_synthesize` | *(none)* | Synthesize P.0-P.15 Diamond dossiers (loopback or offline) |
-| 10 | `cortex_operad` | `action` (`export\|verify\|import`) | Export, verify, or import `.bwiop.json` capsules |
+| 10 | `cortex_operad` | `action` (`export\|verify\|import`) | Export, verify, or import `.opcap.json` capsules |
 | 11 | `cortex_sleep` | *(none)* | `flock`-locked worker shard merge, decay, cruft, cache rebuild |
 | 12 | `cortex_status` | *(none)* | Active focus slots, ZPD due queue, Wunderkammer, Rust health |
 | 13 | `cortex_mve` | *(none)* | Automated `MVE-1..MVE-4` falsification regression suite |

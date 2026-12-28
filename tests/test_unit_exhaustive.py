@@ -43,7 +43,6 @@ from git_cortex.models import (
     BatchDiamondResult,
     BitemporalTriple,
     BrainstormMode,
-    BwiopCapsule,
     CapacityError,
     CaptainLogEntry,
     CausalBlockError,
@@ -60,6 +59,7 @@ from git_cortex.models import (
     HallType,
     IdeaDiamondResult,
     MveSuiteReport,
+    OperadCapsule,
     SAEProfile,
     SearchHit,
     TaintLevel,
@@ -516,7 +516,7 @@ def test_creativity_and_capsule_boundaries(tmp_path: Path) -> None:
         thr.join(timeout=2.0)
         srv.server_close()
 
-    empty_cap = capsule_bridge.export_bwiop_capsule(pl, "architecture").to_dict()
+    empty_cap = capsule_bridge.export_opcap_capsule(pl, "architecture").to_dict()
     for bad_mut in (
         {"schema": "BAD"},
         {"format": "wrong"},
@@ -525,7 +525,7 @@ def test_creativity_and_capsule_boundaries(tmp_path: Path) -> None:
     ):
         broken = json.loads(json.dumps(empty_cap))
         broken.update(bad_mut)
-        assert capsule_bridge.verify_bwiop_capsule(broken)["verified"] is False
+        assert capsule_bridge.verify_opcap_capsule(broken)["verified"] is False
 
 
 def test_cli_and_mcp_error_boundaries(
@@ -1238,7 +1238,7 @@ def test_models_responses_and_dataclasses() -> None:
     assert batch.batch_id == "B-7"
     assert len(batch.dossiers) == 2
 
-    cap = BwiopCapsule(
+    cap = OperadCapsule(
         schema="s",
         format="f",
         version="0.2",

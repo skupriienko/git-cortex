@@ -296,7 +296,7 @@ Every CLI command supports `--repo <path>`, `--json`, and `--format markdown|jso
 | `logbook` | `cortex_logbook` | `append` Captain's Logbook or run `quintus` mod-5 verbatim celestial fix |
 | `wunderkammer` | `cortex_wunderkammer` | Query Kuhn `status` (`PARADIGM_SHIFT_REQUIRED` at `>= 3` or `psi > 1.50`) or `add` anomalies |
 | `capsule` | `cortex_capsule_synthesize` | Probe `health`, `synthesize`, `batch`, or `codex` with offline `P.0-P.15` fallback |
-| `operad` | `cortex_operad` | `export`, `verify`, or `import` `.bwiop.json` capsules (`T0..T3`, `QUIPU/2.0` HMAC-SHA256) |
+| `operad` | `cortex_operad` | `export`, `verify`, or `import` `.opcap.json` capsules (`T0..T3`, `QUIPU/2.0` HMAC-SHA256) |
 | `sleep` | `cortex_sleep` | Exclusive `flock` maintenance: merge worker shards, decay, cruft, rebuild cache |
 | `status` | `cortex_status` | Inspect active focus slots, ZPD due queue, Wunderkammer state, cache checksum, Rust health |
 | `mve` | `cortex_mve` | Execute automated `MVE-1..MVE-4` falsification probes (`exit 8` on failure) |

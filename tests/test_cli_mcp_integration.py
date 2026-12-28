@@ -443,14 +443,14 @@ def _assert_cli_cognition_and_operad(
             "--wing",
             "research",
             "--out",
-            "/etc/outside_cortex.bwiop.json",
+            "/etc/outside_cortex.opcap.json",
             "--json",
         ],
         capsys,
     )
     assert code == EXIT_GATE0_BLOCK and esc_res["ok"] is False
 
-    cap_file = tmp_path / "research.bwiop.json"
+    cap_file = tmp_path / "research.opcap.json"
     code, _exp_res, _ = _run_cli(
         [
             "operad",
@@ -475,7 +475,7 @@ def _assert_cli_cognition_and_operad(
 
     tampered = json.loads(cap_file.read_text(encoding="utf-8"))
     tampered["domain"] = "tampered"
-    tampered_file = tmp_path / "tampered.bwiop.json"
+    tampered_file = tmp_path / "tampered.opcap.json"
     tampered_file.write_text(json.dumps(tampered), encoding="utf-8")
     code, bad_ver, _ = _run_cli(
         ["operad", "verify", "--repo", str(repo), "--file", str(tampered_file), "--json"],

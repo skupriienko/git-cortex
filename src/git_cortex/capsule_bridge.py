@@ -1,4 +1,4 @@
-"""Loopback gateway adapter, P.0-P.15 fallback, .bwiop.json operads, and capsule import/export."""
+"""Loopback gateway adapter, P.0-P.15 fallback, .opcap.json operads, and capsule import/export."""
 
 from __future__ import annotations
 
@@ -20,12 +20,12 @@ from git_cortex.models import (
     EXIT_GATE0_BLOCK,
     BatchDiamondResult,
     BitemporalTriple,
-    BwiopCapsule,
     DrawerRecord,
     GateBlockedError,
     GatewayClientError,
     HallType,
     IdeaDiamondResult,
+    OperadCapsule,
     TaintLevel,
     encode_bitemporal_note,
 )
@@ -524,7 +524,7 @@ def build_offline_p0_p15_dossier(
         "p2_ifr_and_contradiction": {
             "ifr_formula": ifr,
             "contradiction": "High recall fidelity vs zero background daemons",
-            "triz_principle": "Segmentation + Preliminary Action (#1, #10)",
+            "contradiction_principle": "Segmentation + Preliminary Action (#1, #10)",
         },
         "p3_mechanism_and_ck": {
             "mechanism": (
@@ -614,7 +614,7 @@ def build_offline_p0_p15_dossier(
         "p15_patent_fed_cam": {
             "patent_jurisdictions": ["USPTO", "EPO", "УКРНОІВІ"],
             "antecedent_lint_passed": True,
-            "capsule_id": f"BWIOP-{sha256_hex[:8].upper()}",
+            "capsule_id": f"OPCAP-{sha256_hex[:8].upper()}",
             "federation_domain": domain,
             "capsule_verified": bool(op_res.get("verified", True)),
             "omni_epic_qd_score": float(qd_res.get("qd_score", 0.0)),
@@ -817,15 +817,15 @@ def _collect_wing_operad_nodes(
     return nodes, wires, raw_texts
 
 
-def export_bwiop_capsule(
+def export_opcap_capsule(
     plumbing: GitPlumbing,
     wing: str,
     *,
     max_taint: TaintLevel = TaintLevel.T2,
     secret: str | None = None,
     bridge: RustBridge | None = None,
-) -> BwiopCapsule:
-    """Export an acyclic, PII-free, QUIPU/2.0 signed .bwiop.json capsule from a Wing."""
+) -> OperadCapsule:
+    """Export an acyclic, PII-free, QUIPU/2.0 signed .opcap.json capsule from a Wing."""
     if max_taint == TaintLevel.T3:
         raise GateBlockedError(
             "T3 strictly local capsules cannot be exported", exit_code=EXIT_GATE0_BLOCK
@@ -853,7 +853,7 @@ def export_bwiop_capsule(
         ]
 
     seed_hash = hashlib.sha256(f"{wing}:{len(nodes)}:{'|'.join(raw_texts)}".encode()).hexdigest()
-    capsule_id = f"BWIOP-{seed_hash[:8].upper()}"
+    capsule_id = f"OPCAP-{seed_hash[:8].upper()}"
     metadata: dict[str, Any] = {
         "title": f"Git-Cortex Wing '{wing}' Operad Slice",
         "version": "49.0.0",
@@ -890,9 +890,9 @@ def export_bwiop_capsule(
             "quipu_knot": str(res.get("quipu_knot") or seal.get("quipu_knot") or ""),
             "payload_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
         }
-        return BwiopCapsule(
+        return OperadCapsule(
             schema="QUIPU/2.0",
-            format="bwiop",
+            format="opcap",
             version="49.0.0",
             capsule_id=capsule_id,
             domain=wing,
@@ -907,15 +907,15 @@ def export_bwiop_capsule(
             rb.close()
 
 
-def verify_bwiop_capsule(
-    capsule: dict[str, Any] | BwiopCapsule,
+def verify_opcap_capsule(
+    capsule: dict[str, Any] | OperadCapsule,
     *,
     secret: str | None = None,
     bridge: RustBridge | None = None,
 ) -> dict[str, Any]:
     """Verify QUIPU/2.0 schema, acyclic port wiring, taint lattice, and HMAC-SHA256."""
     eff_secret = secret if secret is not None else _default_operad_key()
-    data = capsule.to_dict() if isinstance(capsule, BwiopCapsule) else dict(capsule)
+    data = capsule.to_dict() if isinstance(capsule, OperadCapsule) else dict(capsule)
     schema = str(data.get("schema") or "")
     fmt = str(data.get("format") or "")
     capsule_id = str(data.get("capsule_id") or "")
@@ -932,7 +932,7 @@ def verify_bwiop_capsule(
     errors: list[str] = []
     if schema != "QUIPU/2.0":
         errors.append(f"invalid schema '{schema}'")
-    if fmt != "bwiop":
+    if fmt != "opcap":
         errors.append(f"invalid format '{fmt}'")
     if not sig:
         errors.append("missing HMAC-SHA256 signature")
@@ -991,24 +991,24 @@ def verify_bwiop_capsule(
             rb.close()
 
 
-def import_bwiop_capsule(
+def import_opcap_capsule(
     plumbing: GitPlumbing,
-    capsule: dict[str, Any] | BwiopCapsule,
+    capsule: dict[str, Any] | OperadCapsule,
     *,
     secret: str | None = None,
     bridge: RustBridge | None = None,
 ) -> dict[str, Any]:
-    """Verify and import a .bwiop.json capsule into isolated refs/wings/federated/<id>."""
+    """Verify and import a .opcap.json capsule into isolated refs/wings/federated/<id>."""
     eff_secret = secret if secret is not None else _default_operad_key()
-    ver = verify_bwiop_capsule(capsule, secret=eff_secret, bridge=bridge)
+    ver = verify_opcap_capsule(capsule, secret=eff_secret, bridge=bridge)
     if not ver["verified"]:
         raise GateBlockedError(
             f"Capsule verification failed: {'; '.join(ver['errors'])}",
             exit_code=EXIT_GATE0_BLOCK,
         )
 
-    data = capsule.to_dict() if isinstance(capsule, BwiopCapsule) else dict(capsule)
-    capsule_id = str(data.get("capsule_id") or "BWIOP-IMPORT")
+    data = capsule.to_dict() if isinstance(capsule, OperadCapsule) else dict(capsule)
+    capsule_id = str(data.get("capsule_id") or "OPCAP-IMPORT")
     domain = str(data.get("domain") or "federated")
     nodes = list(data.get("nodes") or [])
     target_ref = f"refs/wings/federated/{capsule_id}"
@@ -1172,5 +1172,5 @@ def import_memory_capsule(
     }
 
 
-export_memory_capsule = export_bwiop_capsule
-verify_memory_capsule = verify_bwiop_capsule
+export_memory_capsule = export_opcap_capsule
+verify_memory_capsule = verify_opcap_capsule

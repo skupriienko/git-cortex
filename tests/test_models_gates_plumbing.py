@@ -33,7 +33,6 @@ from git_cortex.models import (
     AttractorSpec,
     BatchDiamondResult,
     BitemporalTriple,
-    BwiopCapsule,
     CapacityError,
     CaptainLogEntry,
     DrawerRecord,
@@ -45,6 +44,7 @@ from git_cortex.models import (
     HallType,
     IdeaDiamondResult,
     MveSuiteReport,
+    OperadCapsule,
     TaintLevel,
     TunnelEdge,
     WunderkammerAnomaly,
@@ -176,10 +176,10 @@ def test_capsule_response_and_capsule_models() -> None:
     assert idea.mcda_base == pytest.approx(9.1)
     assert idea.quipu_knot.startswith("QKP-")
 
-    live_bwi = IdeaDiamondResult.from_response(
+    live_idea = IdeaDiamondResult.from_response(
         {
             "dossier": {
-                "idea_id": "BWI-LIVE",
+                "idea_id": "CAP-LIVE",
                 "title": "Live Dossier",
                 "domain": "science",
                 "p4_fire_filters": {"verdict": "PASS"},
@@ -187,14 +187,14 @@ def test_capsule_response_and_capsule_models() -> None:
                 "p6_roi_effectuation": {"roi_pct": 880.0},
                 "p12_quipu_seal": {"quipu_knot": "QKP-aaaaaaaa-bbbbbbbb-cccccccc"},
             },
-            "markdown": "# BWI",
+            "markdown": "# Live",
             "kernel_metadata": {},
         }
     )
-    assert live_bwi.verdict == "PASS"
-    assert live_bwi.mcda_base == pytest.approx(9.45)
-    assert live_bwi.roi_pct == pytest.approx(880.0)
-    assert live_bwi.quipu_knot == "QKP-aaaaaaaa-bbbbbbbb-cccccccc"
+    assert live_idea.verdict == "PASS"
+    assert live_idea.mcda_base == pytest.approx(9.45)
+    assert live_idea.roi_pct == pytest.approx(880.0)
+    assert live_idea.quipu_knot == "QKP-aaaaaaaa-bbbbbbbb-cccccccc"
 
     batch = BatchDiamondResult.from_response(
         {
@@ -222,11 +222,11 @@ def test_capsule_response_and_capsule_models() -> None:
     assert batch.count == 1
     assert len(batch.dossiers) == 1
 
-    cap = BwiopCapsule(
+    cap = OperadCapsule(
         schema="QUIPU/2.0",
-        format="bwiop",
+        format="opcap",
         version="49.0.0",
-        capsule_id="BWIOP-1",
+        capsule_id="OPCAP-1",
         domain="science",
         max_taint=TaintLevel.T2,
         nodes=[],
