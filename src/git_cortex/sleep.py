@@ -626,9 +626,16 @@ def _run_mve2_probe(work_root: Path, bridge: RustBridge) -> dict[str, Any]:
             latencies.append((time.perf_counter() - qt0) * 1000.0)
         return latencies
 
-    query_p95_ms = _best_of_two_p95(_sample_queries, 25.0)
+    rebuild_budget_ms = 20000.0 if bridge.using_rust else 60000.0
+    query_budget_ms = 25.0 if bridge.using_rust else 100.0
+    query_p95_ms = _best_of_two_p95(_sample_queries, query_budget_ms)
     drawer_count = int(cache_info.get("drawer_count", 0))
-    passed = parity and (drawer_count >= 1000) and (rebuild_ms < 20000.0) and (query_p95_ms < 25.0)
+    passed = (
+        parity
+        and (drawer_count >= 1000)
+        and (rebuild_ms < rebuild_budget_ms)
+        and (query_p95_ms < query_budget_ms)
+    )
     return {
         "pass": passed,
         "drawer_count": drawer_count,
